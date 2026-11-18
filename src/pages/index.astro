@@ -1,6 +1,7 @@
 ---
 /* ツールハブ（React なし）
-   いま使えるツールを最初に見せる / 準備中はたたんでおく / 学ぶ導線。動きは src/scripts/hub.js */
+   いま使えるツールを最初に見せる / 学ぶ導線。動きは src/scripts/hub.js
+   準備中のツール（hub.js の status: "soon"）は出さない（2026-11-18 に「これから公開するツール」をやめた） */
 import Base from "../layouts/Base.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
@@ -14,10 +15,14 @@ import "../styles/hub.css";
 
 /* 並び順は hub.js の hot（こちらで決めたおすすめ順）。利用回数を数えられるようになったら uses 順も検討する */
 const live = HUB.TOOLS.filter((t) => t.status === "live").sort((a, b) => (a.hot ?? 99) - (b.hot ?? 99));
-const soon = HUB.TOOLS.filter((t) => t.status === "soon");
 const urlTools = live.filter((t) => t.url);
+/* 学ぶ：公開中のツールの解説だけを、ツールのカテゴリごとに（CATS の順） */
+const learn = HUB.LEARN.flatMap((l) => {
+  const t = live.find((x) => x.slug === l.tool);
+  return t ? [{ ...l, cat: t.cat, toolName: t.name }] : [];
+});
+const learnCats = HUB.CATS.filter((c) => learn.some((l) => l.cat === c.id));
 const catLabel = (id: string) => HUB.CATS.find((c) => c.id === id)?.label ?? "";
-const soonCats = HUB.CATS.filter((c) => soon.some((t) => t.cat === c.id));
 /* 処理のしかた（見本の「t-proc」）。URLを調べるツールだけサーバーを経由し、それ以外はブラウザの中で処理する */
 const procLabel = (t: (typeof HUB.TOOLS)[number]) => (t.url ? "URLを取得" : "端末内で処理");
 /* 検索で拾うことば（全角・半角をそろえて小文字に。hub.js も同じようにそろえて比べる） */
@@ -34,13 +39,13 @@ const jsonLd = [
 const NAV: [string, string][] = [["#tools", "ツール"], ["#learn", "学ぶ"], ...(HUB.SHOW_UPDATES ? [["#updates", "更新情報"] as [string, string]] : []), ["#faq", "よくある質問"]];
 const FOOT: { h: string; items: [string, string][] }[] = [
   { h: "ツール", items: [...live.map((t) => [HUB.label(t), "/" + t.slug + "/"] as [string, string]), ["ツール一覧", "#tools"]] },
-  { h: "学ぶ", items: [...HUB.LEARN.filter((l) => !l.soon).map((l) => [l.title, l.href] as [string, string]), ...(HUB.SHOW_UPDATES ? [["更新情報", "#updates"] as [string, string]] : [])] },
-  { h: "サポート", items: [["よくある質問", "#faq"]] },
+  { h: "学ぶ", items: [...learn.map((l) => [l.title, l.href] as [string, string]), ...(HUB.SHOW_UPDATES ? [["更新情報", "#updates"] as [string, string]] : [])] },
+  { h: "サポート", items: [["よくある質問", "#faq"], ["insemble tools について", "/about/"]] },
 ];
 ---
 <Base
   title="仕事とWeb制作の無料ツール集｜締切・PDF・席順・Excel・OGP｜insemble tools"
-  description="PDFの文字や画像を取り出す、席順やグループを決める、予定表をExcelにする、締切までの残り時間を数える、OGPをチェックする。毎回ちょっと面倒な作業を片づける無料ツール集です。登録不要・広告なしで、ブラウザだけで使えます。"
+  description="PDFの文字や画像を取り出す、現場の写真を写真台帳にする、席順やグループを決める、予定表をExcelにする、締切までの残り時間を数える、OGPをチェックする。毎回ちょっと面倒な作業を片づける無料ツール集です。登録不要・広告なしで、ブラウザだけで使えます。"
   path="/"
   jsonLd={jsonLd}
 >
@@ -61,8 +66,8 @@ const FOOT: { h: string; items: [string, string][] }[] = [
       </div>
       <div class="wrap hub-hero-in">
         <h1 class="hub-h1"><Icon name="sparkle" size={14} />無料で使える 仕事とWeb制作の便利ツール集</h1>
-        <p class="hub-title">毎回ちょっと<span class="hl">面倒</span>を、<br class="sp-br" />ここで片づける。</p>
-        <p class="hub-sub">登録も広告もなく、ブラウザを開けばすぐに使えます。</p>
+        <p class="hub-title">毎回ちょっとの<span class="hl">面倒</span>を、<br class="sp-br" />ここで片づける。</p>
+        <p class="hub-sub">登録も広告もなく、ブラウザを開けばすぐに使えます。入れた内容を、運営者は保存しません。</p>
 
         <!-- ツールを探す専用。入れたそばから下の一覧を絞り込む（URLを貼ったときは、OGPチェッカーへのリンクを出すだけで、勝手には動かさない） -->
         <form class="hub-search" id="hub-search" role="search" data-clarity-mask="True">
@@ -116,64 +121,27 @@ const FOOT: { h: string; items: [string, string][] }[] = [
       </section>
     </div>
 
-    <!-- ===== これから公開するツール（ふだんはたたんでおく。点線アイコン＋灰色、リンクしない） ===== -->
-    <section class="band" id="catalog" style="scroll-margin-top:64px">
-      <div class="wrap sec sec-tight">
-        <details class="soon-box" id="soon-box">
-          <!-- 見出し（h2）と件数は分けておく（件数が見出しの文字に混ざらないように）。並べ方は hub.css の .soon-box>summary -->
-          <summary>
-            <h2 class="soon-t">これから公開するツール</h2>
-            <span class="feat-n soon-n" id="soon-n">{soon.length}</span>
-            <span class="soon-d">準備ができたものから、順に公開します。</span>
-            <Icon name="chevron" size={18} class="soon-chev" />
-          </summary>
-          {soonCats.map((c) => {
-            const items = soon.filter((t) => t.cat === c.id);
-            return (
-              <section class="cat" data-cat-sec={c.id}>
-                <div class="cat-head">
-                  <h3 class="cat-t">{c.label}</h3>
-                  <span class="cat-note">{c.note}</span>
-                  <span class="cat-n">{items.length}</span>
-                </div>
-                <div class="t-grid">
-                  {items.map((t) => (
-                    <div class="t-row soon" data-search={searchKey(t)}>
-                      <span class="t-link">
-                        <span class="t-ic"><Icon name={t.icon} size={19} tool /></span>
-                        <span class="t-body">
-                          <span class="t-name">{t.name}<span class="lbl">準備中</span></span>
-                          <span class="t-desc">{t.desc}</span>
-                        </span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </details>
-      </div>
-    </section>
-
     <!-- ===== 学ぶ ===== -->
     <section class="wrap sec">
-      <SectionHead id="learn" kicker="学ぶ" title="OGP・締切管理・予定表づくりの解説" sub="使いながら、分かる。用語の意味や設定のコツを、ツールと行き来しながら読めるようにまとめています。" />
-      <div class="learn">
-        {HUB.LEARN.map((l) => {
-          const inner = (
-            <>
-              <span class="l-kind">{l.kind}</span>
-              <span class="l-main">
-                <span class="l-title">{l.title}{l.soon ? <span class="lbl">準備中</span> : <Icon name="arrow" size={15} />}</span>
-                <span class="l-desc">{l.desc}</span>
-              </span>
-            </>
-          );
-          return l.soon
-            ? <div class="l-row soon reveal" aria-disabled="true">{inner}</div>
-            : <a class="l-row reveal" href={l.href}>{inner}</a>;
-        })}
+      <SectionHead id="learn" kicker="学ぶ" title="仕事がもう一段ラクになる、実務のヒント" sub={`各ツールのページに載せている解説を、分野ごとにまとめました（${learn.length}本）。ツールを使う前後に読むと、準備や仕上げで迷いにくくなります。`} />
+      <div class="learn-g">
+        {learnCats.map((c) => (
+          <section class="learn-cat" aria-labelledby={`learn-${c.id}`}>
+            <h3 class="learn-h" id={`learn-${c.id}`}>{c.label}</h3>
+            <div class="learn">
+              {learn.filter((l) => l.cat === c.id).map((l) => (
+                <a class="l-row reveal" href={l.href}>
+                  <span class="l-kind">{l.kind}</span>
+                  <span class="l-main">
+                    <span class="l-title">{l.title}<Icon name="arrow" size={15} /></span>
+                    <span class="l-desc">{l.desc}</span>
+                    <span class="l-tool">{l.toolName}のページ</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </section>
 
@@ -208,6 +176,7 @@ const FOOT: { h: string; items: [string, string][] }[] = [
           </div>
         ))}
       </div>
+      <a class="more-link" href="/about/">insemble tools について（運営者・ツールの特徴・更新履歴）<Icon name="arrow" size={15} /></a>
     </section>
 
     <!-- ===== よくある質問 ===== -->
