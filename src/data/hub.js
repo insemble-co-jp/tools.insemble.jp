@@ -47,7 +47,7 @@ const HUB = (function () {
   const LEARN = [
     { tool: "ogp", kind: "用語集", title: "OGPタグ辞典", desc: "og:title から twitter:card まで、意味と書き方を1語ずつ引ける。", href: "/ogp/#glossary" },
     { tool: "ogp", kind: "トラブル", title: "シェアの画像が出ない・古いままのときの切り分け", desc: "SNSで画像が出ない、直したのに変わらない、Teams・Slackでだけ出ないときに確かめること。", href: "/ogp/#trouble" },
-    { tool: "photo-ledger", kind: "ガイド", title: "写真台帳を早く、見やすく作るコツ", desc: "撮る前にカメラの日時と撮る順番をそろえ、説明は「場所・部位」と「状態」を分けて書く。", href: "/photo-ledger/#guide" },
+    { tool: "photo-ledger", kind: "ガイド", title: "写真台帳を早く、見やすく作るコツ", desc: "写真台帳とは何かと載せる項目、撮る前にカメラの日時と撮る順番をそろえるコツ、説明の分け方。", href: "/photo-ledger/#guide" },
     { tool: "image-split", kind: "ガイド", title: "きれいに切り分けるための撮り方のコツ", desc: "並べて撮るときのすき間と背景の選び方と、切り分けた画像をWebに載せる前の確認。", href: "/image-split/#guide" },
     { tool: "seat", kind: "ガイド", title: "飲み会・懇親会の席決めのコツ", desc: "会場のテーブルを先に確かめ、上座・下座や、離したい人など配慮が必要な条件を整理しておく。", href: "/seat/#guide" },
     { tool: "group", kind: "ガイド", title: "研修・ワークショップの班分けのコツ", desc: "人数だけでなく所属のかたよりも確かめ、条件は研修の目的に合わせてしぼる。", href: "/group/#guide" },
@@ -90,7 +90,7 @@ const HUB = (function () {
   ];
 
   /* トップ（/）の最終更新日。一覧・カテゴリ・学ぶ・FAQ など、トップの中身を変えたら更新する（サイトマップの lastmod に使う） */
-  const UPDATED = "2026-11-18";
+  const UPDATED = "2026-12-18";
 
   /* 公開後、更新が出てきたら true に戻す（ハブの更新情報・ツールページの更新履歴） */
   const SHOW_UPDATES = false;
