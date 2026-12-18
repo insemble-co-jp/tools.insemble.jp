@@ -10,3 +10,8 @@ dist/
 
 # pdf.js の付属データ（npm run dev / build のたびに scripts/copy-pdfjs.mjs がコピーする）
 public/pdfjs/
+
+# 計測：書き出した CSV と取り込み中のファイルは入れない（集計.md と分析は入れる。CSV は Search Console から取り直せる）
+計測/元データ/**/*.csv
+計測/取り込み/*
+!計測/取り込み/.gitkeep
