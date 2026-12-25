@@ -66,6 +66,7 @@ npm run preview
   - 画像ばらし屋：`public/image-split/sample.webp`（並べて撮ったような見本。区切り線は SVG、番号は文字で重ね、1つずつの画像は同じ画像を背景にして切り抜いて見せる）
   - 数値と文字（区切りの位置・PDFから取り出した文字）は `src/data/samples.js`。手で直さない
   - どれも `npm run samples` で書き出す（`scripts/samples/render.mjs`。Google Chrome が必要。区切りはツールと同じ `lib/image-split.js`、文字は pdf.js で、できたファイルから本当に取り出す）。切り出しの処理を変えたら、書き出し直して見本とずれないようにする
+  - 見本は WebP と AVIF（`<picture>` で出し分け）の2種類。**AVIF は render.mjs では作らない**ので、書き出し直したら同じ名前の `.avif` も作り直す（2026-12 は node_modules にある sharp で quality 50 で作った）。作り直さないと、AVIF を読むブラウザでだけ見本の絵と区切り線・番号がずれる
   - 神経衰弱の見本の盤面は画像を使わず、`pages/memory-game/index.astro` で絵文字から組み立てる
   - 「この見本で試す」は `scripts/tools/common.js` の `sampleFile()` で見本を読み込み、選んだファイルと同じ流れに渡す
 - `favicon.svg` ／ `favicon-32.png` ／ `favicon-48.png`（Google検索結果用）／ `apple-touch-icon.png`（180）／ `icon-192.png` ／ `icon-512.png` ／ `site.webmanifest`
@@ -92,12 +93,13 @@ src/
   pages/404.astro
   components/
     Header / Footer / Corp / SectionHead / Icon / Faq / Scenes .astro   共通の部品（Scenes＝こんなときに使えます）
+    NewTab.astro        新しいタブで開くリンクの目印（外部アイコン＋読み上げ用「（新しいタブで開きます）」）。target="_blank" のリンクには必ず付ける
     Peek.astro          トップの使用イメージの絵（ツールごと。CSSで描く）
     ogp/Glossary.astro   用語集（本文は最初から HTML に出す）
     tools/NamesField / Stepper .astro   名前の欄（1行1人）・−／＋の数字欄
   scripts/
-    site.js            ヘッダーの背景・ページ内リンクの位置合わせ
-    copy.js            コピーボタン（Astro 側とブラウザ側の両方で使う）
+    site.js            ヘッダーの背景（ページ内リンクはブラウザの標準の動きに任せ、止まる位置は global.css の scroll-padding-top で空ける）
+    copy.js            コピーボタン（Astro 側とブラウザ側の両方で使う）と、読み上げのお知らせ announce()（Base.astro の #sr-status / #sr-alert に書く）
     faq.js             よくある質問の開閉・カテゴリ
     hub.js             ハブの検索（入力で絞り込み・URLならツールへ）・お気に入り／最近使った
     ogp/page.js        OGPチェッカーの入力・最近のURL・用語集
@@ -120,7 +122,7 @@ src/
     arrange.js         人を卓・グループに分ける（乱数・均等・条件＝同じにしない／同じにする／属性を散らす）
     pdf-extract.js     pdf.js でPDFを読む（PDFを選んだときに初めて読み込む）
   styles/
-    global.css         Tailwind 読み込み＋デザイントークン（@theme）
+    global.css         Tailwind 読み込み＋デザイントークン（@theme と、色・余白の :root はここだけ）＋ scroll-padding・なめらかスクロール（動きを減らす設定では止める）・.sr-only・.nt-ic
     hub.css / ogp.css  各ページのCSS（デザインから移植）。ogp.css はツールページ共通の部品（ヘッダー・ボタン・読みもの）も持つ
     tools.css          端末内ツールの共通部品（パネル・入力欄・数字欄・お知らせ・ファイル置き場）
 ```
@@ -148,8 +150,8 @@ React などのUIライブラリは使っていません。画面は `.astro` �
      → scripts/ogp/results.js renderResults() で表示
 ```
 
-- **ogp.php の安全対策**：http/https のみ・ポートは 80/443 のみ、プライベートIP・予約IPへの接続を拒否（PHP 8.2 以上は `FILTER_FLAG_GLOBAL_RANGE`、DNSの結果を固定して接続）、リダイレクトは1回ごとに検証（最大5回）、`</head>` か 2MB で読み込みを打ち切り、返すメタタグは og:* / twitter:* / description の60件まで、1IPあたり1分20回まで（IPv6 は /64 単位）。
-- 入力URLと結果は**保存しません**。レート制限用に、IPから秘密の鍵で作ったハッシュ（元のIPには戻せない）と回数だけを、公開フォルダの外の `.ogp-rl/` に置き、2分たったものは次のアクセスで消します（作れない環境では一時フォルダ）。
+- **ogp.php の安全対策**：http/https のみ・ポートは 80/443 のみ、プライベートIP・予約IPへの接続を拒否（PHP 8.2 以上は `FILTER_FLAG_GLOBAL_RANGE`、DNSの結果を固定して接続）、リダイレクトは1回ごとに検証（最大5回）、`</head>` か 2MB で読み込みを打ち切り、返すメタタグは og:* / twitter:* / description の60件まで、1IPあたり1分20回まで（IPv6 は /64 単位）。取得全体（リダイレクトを含む）は12秒で打ち切る（時間切れは 504）。先頭で display_errors を切り、警告や思いがけない例外が JSON に混ざらないようにしている（ログには例外の種類と行だけ。URL や IP は書かない）。
+- 入力URLと結果は**保存しません**。レート制限用に、IPから秘密の鍵で作ったハッシュ（元のIPには戻せない）と回数だけを、公開フォルダの外の `.ogp-rl/` に置き、2分たったものは次のアクセスで消します（作れない環境では一時フォルダ）。どちらにも書けないときは、ツールを止めないよう制限をかけずに通し、ログに1行だけ残す。
 - **フレームワーク別コード**（`lib/ogp-code.js`）は、取得した値を JS の文字列なら `q()`、HTML・JSX の属性なら `a()` を通して埋め込む。利用者がそのまま貼るコードなので、テンプレートを足すときも必ず通す。
 - **計測タグ（Google アナリティクス・Microsoft Clarity）**は `src/layouts/Base.astro` の `<head>` に直接書いてある（本番ビルドだけ）。
   - GA は、チェックしたURL（`#url=` / `?url=`）だけを外して送る。`utm_` などの計測用の値は残す。
