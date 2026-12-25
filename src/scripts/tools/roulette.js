@@ -10,6 +10,7 @@ const el = {
   title: $("#rl-title"),
   names: $("#rl-names"),
   count: $("#rl-names-count"),
+  jump: $("#rl-jump"),
   cands: $("#rl-cands"),
   candList: $("#rl-cand-list"),
   auto: $("#rl-auto"),
@@ -20,6 +21,7 @@ const el = {
   wheel: $("#rl-wheel"),
   hub: $("#rl-hub"),
   left: $("#rl-left"),
+  say: $("#rl-say"),
   go: $("#rl-go"),
   result: $("#rl-result"),
   k: $("#rl-k"),
@@ -43,8 +45,16 @@ let history = [];       // [{ name }]
 let rotation = 0;       // いまの角度（度）
 let spinning = false;
 let pending = null;     // 止まったあと、外す予定の人の番号
+let allDone = false;    // 全員決まった状態か（変わったときだけ読み上げる）
 
 const remaining = () => people.map((p, i) => i).filter((i) => !off.has(i));
+
+/* 読み上げ（#rl-say）。状態が変わったときだけ書く。同じ文が続くと読まれないので、そのときは末尾に空白を足す */
+let lastSay = "";
+function say(text) {
+  lastSay = text && text === lastSay ? text + "\u00a0" : text;
+  el.say.textContent = lastSay;
+}
 
 /* ---------- 入力 ---------- */
 function readNames() {
@@ -67,7 +77,8 @@ function readNames() {
 
 function drawCands() {
   el.count.textContent = `${people.length}人`;
-  el.cands.hidden = people.length === 0 || (off.size === 0 && history.length === 0);
+  // 外した人も結果もないときは隠す。ただし名前のボタンを操作している途中は、押したボタンが消えないように残す
+  el.cands.hidden = people.length === 0 || (off.size === 0 && history.length === 0 && !el.cands.contains(document.activeElement));
   el.candList.innerHTML = people.map((p, i) => `<button type="button" class="chip${off.has(i) ? " off" : ""}" data-i="${i}" aria-pressed="${!off.has(i)}">${esc(p.name)}</button>`).join("");
 }
 
@@ -101,15 +112,28 @@ function wheelSvg(idx) {
   return `<svg viewBox="0 0 1000 1000" font-family='"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif'>${parts.join("")}</svg>`;
 }
 
+/* 回すボタン（下の大きいボタンと、ルーレットの真ん中）。回す人がいないときは disabled。
+   回っているあいだは aria-disabled にして、フォーカスを残す（「次を回す」を押したときのフォーカスの置き場所） */
+function setGo() {
+  const none = remaining().length === 0;
+  [el.go, el.hub].forEach((b) => {
+    b.disabled = none;
+    if (spinning) b.setAttribute("aria-disabled", "true");
+    else b.removeAttribute("aria-disabled");
+  });
+}
+
 function draw() {
   const idx = remaining();
   el.wheel.innerHTML = wheelSvg(idx);
   el.what.textContent = el.title.value.trim();
-  const can = idx.length > 0 && !spinning;
-  el.go.disabled = el.hub.disabled = !can;
+  setGo();
+  const done = people.length > 0 && !idx.length;
   if (!people.length) el.left.textContent = "";
-  else if (!idx.length) el.left.textContent = "全員決まりました。もう一度回すときは「全員に戻す」を押してください。";
+  else if (done) el.left.textContent = "全員決まりました。もう一度回すときは「全員に戻す」を押してください。";
   else el.left.textContent = off.size ? `のこり ${idx.length}人（${people.length}人中）` : `${idx.length}人`;
+  if (done && !allDone) say(el.left.textContent); // 人数は入力のたびに変わるので読まない。全員決まったときだけ読む
+  allDone = done;
   drawCands();
   drawHistory();
   el.sample.hidden = !sample.on;
@@ -123,7 +147,7 @@ function drawHistory() {
 /* ---------- 回す ---------- */
 function spin() {
   if (spinning) return;
-  closeResult(true);
+  closeResult(false);
   const idx = remaining();
   if (!idx.length) return;
   const k = randInt(idx.length);
@@ -136,7 +160,7 @@ function spin() {
   rotation = base + spins * 360 + ((360 - target) % 360);
   spinning = true;
   el.stage.classList.add("spinning");
-  el.go.disabled = el.hub.disabled = true;
+  setGo();
   el.names.readOnly = true;
   el.wheel.style.transitionDuration = reduceMotion() ? "0.6s" : "";
   el.wheel.style.transform = `rotate(${rotation}deg)`;
@@ -148,6 +172,11 @@ function spin() {
   // transitionend が来ないとき（タブを裏にした等）の保険
   const timer = setTimeout(done, reduceMotion() ? 900 : 5200);
   el.wheel.addEventListener("transitionend", done);
+}
+
+/* 結果を出しているあいだ、結果の下に隠れた部分（ルーレット・回すボタンなど）へ Tab で移らないようにする。結果を閉じるまでは回さない */
+function setCovered(on) {
+  for (const c of el.stage.children) if (c !== el.result && c !== el.say) c.inert = on;
 }
 
 function finish(winner) {
@@ -166,17 +195,21 @@ function finish(winner) {
   el.result.hidden = false;
   confetti();
   draw();
-  el.go.disabled = el.hub.disabled = true; // 結果を閉じるまでは回さない
-  el.next.hidden ? el.close.focus() : el.next.focus();
+  (el.next.hidden ? el.close : el.next).focus();
+  setCovered(true);
 }
 
-function closeResult(silent) {
+/* focusBack：結果の中にフォーカスがあったら、次に押すボタンへ移す。
+   回す人が残っていなければ「全員に戻す」（大きく表示のあいだは裏に隠れているので「元に戻す」） */
+function closeResult(focusBack) {
   if (el.result.hidden) return;
+  const had = el.result.contains(document.activeElement);
   el.result.hidden = true;
+  setCovered(false);
   if (pending !== null) { off.add(pending); pending = null; }
   $(".rl-confetti", el.result).innerHTML = "";
   draw();
-  if (!silent) el.go.focus();
+  if (focusBack && had) (remaining().length ? el.go : el.stage.classList.contains("full") ? el.full : el.restore).focus();
 }
 
 function confetti() {
@@ -190,11 +223,22 @@ function confetti() {
   }).join("");
 }
 
-/* ---------- 大きく表示 ---------- */
+/* ---------- 大きく表示 ----------
+   CSS（.full）で画面いっぱいに出し、全画面にできるブラウザではあわせて全画面にする。
+   表示中は裏のページを inert にして、Tab で見えない所へ移らないようにする（node から body までの各階層の兄弟要素）。
+   読み上げの欄（Base.astro の #sr-status など）は inert にすると読まれなくなるので外す */
+const LIVE = '[role="status"],[role="alert"],[aria-live]';
+let inerted = [];
+function inertOutside(node, on) {
+  if (!on) { inerted.forEach((n) => { n.inert = false; }); inerted = []; return; }
+  for (let n = node; n.parentElement && n !== document.body; n = n.parentElement) {
+    for (const s of n.parentElement.children) if (s !== n && !s.inert && !s.matches(LIVE)) { s.inert = true; inerted.push(s); }
+  }
+}
 function setFull(on) {
   el.stage.classList.toggle("full", on);
   document.body.classList.toggle("rl-lock", on);
-  el.full.setAttribute("aria-pressed", String(on));
+  inertOutside(el.stage, on);
   el.full.querySelector("span").textContent = on ? "元に戻す" : "大きく表示";
   if (on) el.stage.requestFullscreen?.().catch(() => {});
   else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -203,7 +247,7 @@ el.full.addEventListener("click", () => setFull(!el.stage.classList.contains("fu
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && el.stage.classList.contains("full")) setFull(false); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (!el.result.hidden) closeResult();
+  if (!el.result.hidden) closeResult(true);
   else if (el.stage.classList.contains("full")) setFull(false);
 });
 
@@ -213,29 +257,45 @@ const sample = sampleNames(el.names, ["田中", "佐藤", "鈴木", "高橋", "�
 el.names.addEventListener("input", readNames);
 el.title.addEventListener("input", () => { el.what.textContent = el.title.value.trim(); });
 $$("[data-preset]").forEach((b) => b.addEventListener("click", () => { el.title.value = b.dataset.preset; el.what.textContent = b.dataset.preset; }));
+/* ルーレットへ（スマホ幅だけ見える近道）：ルーレットの上端が見えるところまで送り（入りきらないときは回すボタンが見えるところまで）、
+   回すボタンにフォーカスを移す。リンクの標準の動きだとルーレットの枠の上端へ移るだけで、回すボタンが画面の外に残ることがあるため。
+   JS が動かないときは、標準の動き（#rl-stage へ移る）のまま */
+el.jump.addEventListener("click", (e) => {
+  e.preventDefault();
+  const top = el.stage.getBoundingClientRect().top + window.scrollY - 84; // 84 = 固定ヘッダーぶん（common.js の reveal と同じ）
+  const bottom = el.go.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 16;
+  window.scrollTo({ top: Math.max(top, bottom), behavior: reduceMotion() ? "auto" : "smooth" });
+  const target = !el.result.hidden ? (el.next.hidden ? el.close : el.next) : el.go.disabled ? null : el.go;
+  target?.focus({ preventScroll: true });
+});
 el.go.addEventListener("click", spin);
 el.hub.addEventListener("click", spin);
-el.next.addEventListener("click", () => { closeResult(true); spin(); });
-el.close.addEventListener("click", () => closeResult());
+/* 次を回す：押したボタンは結果ごと隠れるので、回っているあいだは下の回すボタンにフォーカスを置く（止まると結果へ移る） */
+el.next.addEventListener("click", () => { closeResult(false); spin(); el.go.focus(); });
+el.close.addEventListener("click", () => closeResult(true));
 el.candList.addEventListener("click", (e) => {
   const b = e.target.closest("[data-i]");
   if (!b || spinning) return;
   const i = Number(b.dataset.i);
   off.has(i) ? off.delete(i) : off.add(i);
   draw();
+  el.candList.querySelector(`[data-i="${i}"]`)?.focus(); // 描き直しでボタンが作り直されるので、同じ人のボタンへフォーカスを戻す
 });
 el.restore.addEventListener("click", () => {
   if (spinning) return;
-  closeResult(true);
+  closeResult(false);
   off.clear();
   draw();
+  say(`全員を戻しました（${people.length}人）`);
 });
 el.reset.addEventListener("click", () => {
   if (spinning) return;
-  closeResult(true);
+  closeResult(false);
   off.clear();
   history = [];
   draw();
+  (el.go.disabled ? el.names : el.go).focus(); // 押した「リセット」は結果の一覧ごと隠れるので、回すボタンへ
+  say("結果を消して、全員を戻しました");
 });
 el.copy.addEventListener("click", () => {
   const what = el.title.value.trim();

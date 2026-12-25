@@ -3,7 +3,8 @@
    - 何枚かまとめて受け取り、真ん中を正方形に切り抜いて小さくする（印刷しても軽く、画面でもすぐ出る）
    - 写真はブラウザの中だけで扱い、どこにも送らない。作った画像は blob: URL で持つ
    - 絵文字の絵柄（src/data/picture-sets.js）とあわせて、カードの中身は次の形でそろえる
-       { kind: "img", src, name } ／ { kind: "emoji", t }
+       { kind: "img", src, name, label } ／ { kind: "emoji", t, label }
+     label はスクリーンリーダーで読む名前（写真は一覧の順の「写真1」「写真2」…。memory-game.js の pool() で付ける）
    =========================================================== */
 import { $, esc, svg, showMsgs } from "./common.js";
 
@@ -36,8 +37,9 @@ export function pictureInput({ drop, input, list, msgs, max = 24, onChange }) {
   let items = [];
   let working = false;
 
+  // 一覧の番号（写真1・写真2…）は、めくったカードの読み上げと同じ呼び方にそろえる
   const draw = () => {
-    list.innerHTML = items.map((it, i) => `<li class="pic-th"><img src="${esc(it.src)}" alt="${esc(it.name)}" /><button type="button" class="pic-del" data-i="${i}" aria-label="${esc(it.name)} を外す">${svg("x", 14)}</button></li>`).join("");
+    list.innerHTML = items.map((it, i) => `<li class="pic-th"><img src="${esc(it.src)}" alt="写真${i + 1}：${esc(it.name)}" /><button type="button" class="pic-del" data-i="${i}" aria-label="写真${i + 1}（${esc(it.name)}）を外す">${svg("x", 14)}</button></li>`).join("");
     list.hidden = !items.length;
     onChange?.(items);
   };
@@ -72,10 +74,14 @@ export function pictureInput({ drop, input, list, msgs, max = 24, onChange }) {
   list.addEventListener("click", (e) => {
     const b = e.target.closest(".pic-del");
     if (!b) return;
-    const [gone] = items.splice(Number(b.dataset.i), 1);
+    const i = Number(b.dataset.i);
+    const [gone] = items.splice(i, 1);
     if (gone) URL.revokeObjectURL(gone.src);
     showMsgs(msgs, []);
     draw();
+    // 押した×は描き直しで消えるので、同じ位置の写真の×（なければ写真を選ぶ欄）へフォーカスを移す
+    const dels = list.querySelectorAll(".pic-del");
+    (dels[Math.min(i, dels.length - 1)] || input).focus();
   });
 
   return {
@@ -84,9 +90,10 @@ export function pictureInput({ drop, input, list, msgs, max = 24, onChange }) {
   };
 }
 
-/* カードの中身を HTML にする（画面・印刷で共通）。文字は必ず esc を通す */
+/* カードの中身を HTML にする（画面・印刷で共通）。文字は必ず esc を通す
+   画面ではカードのボタンの aria-label が読み上げを受け持つ（うらのときに絵が読まれないよう、中身は aria-hidden） */
 export function faceHTML(it) {
   if (!it) return "";
-  if (it.kind === "img") return `<img class="face-img" src="${esc(it.src)}" alt="" />`;
+  if (it.kind === "img") return `<img class="face-img" src="${esc(it.src)}" alt="${esc(it.label || "写真")}" />`;
   return `<span class="face-emoji">${esc(it.t)}</span>`;
 }

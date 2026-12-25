@@ -7,8 +7,9 @@ import Stepper from "../../components/tools/Stepper.astro";
 import { PICTURE_SETS } from "../../data/picture-sets.js";
 
 /* 見本の盤面：開いた瞬間に、どんな画面で遊ぶのかが分かるように（ペアの数の初期値 8 → 16枚）。
-   最初の絵柄（どうぶつ）から8種類を2枚ずつ並べ、そろった1組と、めくった1枚だけを表にする */
-const SAMPLE_ITEMS = PICTURE_SETS[0].items.slice(0, 8);
+   最初の絵柄（どうぶつ）から8種類を2枚ずつ並べ、そろった1組と、めくった1枚だけを表にする。
+   盤面全体を1つのボタンにして、どこを押しても「画面で遊ぶ」と同じように始まる */
+const SAMPLE_ITEMS = PICTURE_SETS[0].items.slice(0, 8).map(([t]) => t);
 const SAMPLE_ORDER = [0, 3, 5, 1, 6, 0, 2, 7, 4, 1, 7, 3, 6, 2, 5, 4];
 const SAMPLE_UP: Record<number, string> = { 0: "got", 5: "got", 2: "up" };
 
@@ -109,7 +110,7 @@ const SCENES = {
     ]
   }}
   appCategory="GameApplication"
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel">
     <div class="tp-split">
@@ -118,7 +119,7 @@ const SCENES = {
           <span class="fld-l">カードの絵柄</span>
           <div class="pick" data-pick="src" role="group" aria-label="カードの絵柄">
             <button type="button" data-v="photo" aria-pressed="false">写真</button>
-            {PICTURE_SETS.map((s, i) => <button type="button" data-v={s.id} aria-pressed={String(i === 0)}>{s.label}</button>)}
+            {PICTURE_SETS.map((s, i) => <button type="button" data-v={s.id} aria-pressed={i === 0 ? "true" : "false"}>{s.label}</button>)}
           </div>
         </div>
         <div class="mm-photo" id="mm-photo" hidden>
@@ -161,29 +162,33 @@ const SCENES = {
       </div>
 
       <div class="tp-out" id="mm-out">
-        <!-- 見本：「画面で遊ぶ」を押すと、この盤面が本物に入れ替わる -->
+        <!-- 見本：「画面で遊ぶ」か見本のカードを押すと、この盤面が本物に入れ替わる -->
         <div class="sample mm-sample" data-nosnippet>
           <div class="sample-h">
             <span class="sample-tag">見本</span>
-            <p class="sample-t">「画面で遊ぶ」を押すと、ここで遊べます</p>
+            <p class="sample-t">カードか「画面で遊ぶ」を押すと、ここで遊べます</p>
           </div>
-          <div class="mm-board" style="--cols:4;--cols-sm:4" aria-hidden="true">
-            {SAMPLE_ORDER.map((k, i) => (
-              <span class={`mm-card${SAMPLE_UP[i] ? " up" : ""}${SAMPLE_UP[i] === "got" ? " got hue-1" : ""}`}><span class="mm-in"><span class="mm-back"></span><span class="mm-face"><span class="face-emoji">{SAMPLE_ITEMS[k]}</span></span></span></span>
-            ))}
-          </div>
+          <button type="button" class="mm-sample-go" id="mm-sample-go" aria-label="画面で遊ぶ（見本の盤面）">
+            <span class="mm-board" style="--cols:4;--cols-sm:4" aria-hidden="true">
+              {SAMPLE_ORDER.map((k, i) => (
+                <span class={`mm-card${SAMPLE_UP[i] ? " up" : ""}${SAMPLE_UP[i] === "got" ? " got hue-1" : ""}`}><span class="mm-in"><span class="mm-back"></span><span class="mm-face"><span class="face-emoji">{SAMPLE_ITEMS[k]}</span></span></span></span>
+              ))}
+            </span>
+          </button>
         </div>
         <div class="mm-stage" id="mm-stage" hidden>
           <div class="mm-head">
             <div class="mm-status" id="mm-status"></div>
             <div class="acts">
-              <button type="button" class="btn btn-ghost btn-sm" id="mm-full" aria-pressed="false"><Icon name="expand" size={15} /><span>大きく表示</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="mm-full"><Icon name="expand" size={15} /><span>大きく表示</span></button>
             </div>
           </div>
+          <!-- めくった結果・手番・終わりの読み上げ。盤面を描き直しても作り直さない（memory-game.js の say()） -->
+          <p class="sr-only" id="mm-say" role="status"></p>
           <div class="mm-wrap">
             <div class="mm-board" id="mm-board"></div>
             <div class="mm-end" id="mm-end" hidden>
-              <div class="mm-end-body" role="status"></div>
+              <div class="mm-end-body"></div>
               <button type="button" class="btn btn-primary" id="mm-again"><Icon name="shuffle" size={17} />もう一回</button>
             </div>
           </div>
@@ -200,8 +205,10 @@ const SCENES = {
   .mm-photo{display:flex;flex-direction:column;gap:10px}
   .mm-photo[hidden],#mm-players[hidden]{display:none}
   .mm-sample{margin-top:0}
-  .mm-sample .mm-card{display:block;cursor:default}
-  .mm-sample .mm-board{max-width:440px}
+  /* 見本の盤面は1つのボタン（どこを押しても遊び始める） */
+  .mm-sample-go{display:block;width:100%;max-width:440px;padding:0;border-radius:12px;text-align:inherit}
+  .mm-sample-go:focus-visible{outline:3px solid var(--primary);outline-offset:4px}
+  .mm-sample .mm-card{display:block}
   .mm-printrow{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
   .mm-printrow .btn{min-height:44px}
   .mm-stage{display:flex;flex-direction:column;gap:var(--g-sm)}
@@ -216,6 +223,7 @@ const SCENES = {
   .mm-wrap{position:relative}
   .mm-board{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:clamp(5px,1.2vw,10px)}
   @media(max-width:560px){.mm-board{grid-template-columns:repeat(var(--cols-sm,4),minmax(0,1fr))}}
+  @media(max-width:340px){.mm-board{grid-template-columns:repeat(var(--cols-xs,4),minmax(0,1fr))}}
   .mm-card{aspect-ratio:1/1;perspective:700px;container-type:inline-size;border-radius:12px;padding:0}
   .mm-card:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
   .mm-in{position:relative;display:block;width:100%;height:100%;transition:transform .38s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
@@ -226,7 +234,9 @@ const SCENES = {
   .mm-face{transform:rotateY(180deg);background:#fff;border:1.5px solid var(--line-2);display:grid;place-items:center}
   .mm-face .face-emoji{font-size:62cqw}
   .mm-card.got .mm-face{border:3px solid var(--hue);box-shadow:0 0 0 2px #fff inset}
-  .mm-card:disabled{cursor:default}
+  /* みんなで：そろえた人の番号（枠の色だけに頼らない） */
+  .mm-who{position:absolute;top:5%;left:5%;min-width:1.7em;padding:.2em .35em;border-radius:99px;background:#fff;border:2px solid var(--hue);font-family:var(--font-display);font-weight:800;font-size:max(12px,16cqw);line-height:1;text-align:center;color:var(--ink)}
+  .mm-card[aria-disabled="true"]{cursor:default}
   @media(prefers-reduced-motion:reduce){.mm-in{transition:none}}
   .mm-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(255,255,255,.9);border-radius:12px;animation:tpIn .35s cubic-bezier(.2,.9,.3,1.2) both}
   .mm-end[hidden]{display:none}
@@ -237,9 +247,16 @@ const SCENES = {
   .mm-rank i{width:10px;height:10px;border-radius:99px;background:var(--hue)}
   .mm-rank b{font-family:var(--font-display);color:var(--ink);margin-left:6px}
   @media(prefers-reduced-motion:reduce){.mm-end{animation:none}}
-  /* 大きく表示：カードが画面の高さに収まるように */
-  .mm-stage:fullscreen{background:#fff;padding:var(--g-md);justify-content:center;overflow:auto}
-  .mm-stage:fullscreen .mm-wrap{width:min(100%,calc((100vh - 120px) * var(--ratio,1)));margin:0 auto}
+  /* 大きく表示：CSS で画面いっぱいに出す（iPhone の Safari のように全画面表示ができないブラウザでも同じ見た目）。
+     カードが画面の高さに収まる幅にする。上下の auto の余白で真ん中に置き、はみ出したときは上から読めるようにする */
+  .mm-stage.full{position:fixed;inset:0;z-index:100;background:#fff;padding:var(--g-md);overflow:auto}
+  .mm-stage.full .mm-head{margin-top:auto}
+  .mm-stage.full .mm-wrap{width:min(100%,calc((100vh - 120px) * var(--ratio,1)));width:min(100%,calc((100dvh - 120px) * var(--ratio,1)));margin:0 auto auto}
+  @media(max-width:560px){
+    .mm-stage.full{padding:var(--g-sm)}
+    .mm-stage.full .mm-wrap{width:min(100%,calc((100vh - 180px) * var(--ratio-sm,1)));width:min(100%,calc((100dvh - 180px) * var(--ratio-sm,1)))} /* スマホは上の行が2〜3段になる */
+  }
+  body.mm-lock{overflow:hidden}
 
   /* 印刷：A4 に 6cm 角を 3列×4段。点線は切り取り線 */
   @media print{

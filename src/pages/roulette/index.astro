@@ -50,8 +50,8 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
 ---
 <ToolPage
   slug="roulette"
-  title="順番決め・抽選の無料ルーレット｜名前を入れて回すだけ｜イベント用ルーレット｜insemble tools"
-  description="名前を入れて回すだけで、順番や当選者をランダムに決める無料のルーレットです。登録不要で、名前は送信も保存もしません。飲み会のゲームの順番、研修の発表順、掃除当番、忘年会の景品抽選などに使えます。当たった人は自動で外れるので、順番決めもテンポよく進みます。大きく表示すれば、プロジェクターに映してみんなで見られます。"
+  title="順番決め・景品抽選｜イベント用ルーレット｜insemble tools"
+  description="イベント用ルーレットは、名前を入れて回すだけで、順番や当選者をランダムに決める無料ツールです。登録不要で、名前は送信も保存もしません。当たった人は自動で外れるので、発表順や景品抽選もテンポよく進みます。大きく表示すれば、スクリーンにも映せます。"
   ogTitle="イベント用ルーレット｜順番決めや抽選を、ちょっと楽しく"
   h1="イベント用ルーレット｜順番決め・景品抽選の無料ツール"
   lead={["誰が当たるか、", "みんなで見守る", "。"]}
@@ -103,7 +103,7 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
       ]
     ]
   }}
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel">
     <div class="tp-split rl-split">
@@ -116,9 +116,11 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
           {PRESETS.map((p) => <button type="button" class="chip" data-preset={p}>{p}</button>)}
         </div>
         <NamesField id="rl-names" placeholder={"田中\n佐藤\n鈴木\n高橋"} />
+        <!-- スマホ幅では、ルーレットが入力欄の下（画面のずっと下）になるので、すぐ回せるように近道を置く（PC幅では隣に見えるので出さない） -->
+        <a class="rl-jump" id="rl-jump" href="#rl-stage">ルーレットへ<Icon name="down" size={16} /></a>
         <div class="rl-cands" id="rl-cands" hidden>
           <p class="fld-hint">名前を押すと、外したり戻したりできます。</p>
-          <div class="chips" id="rl-cand-list"></div>
+          <div class="chips" id="rl-cand-list" role="group" aria-label="参加する人（押すと外す・戻す）"></div>
         </div>
         <div class="sets">
           <label class="chk"><input type="checkbox" id="rl-auto" checked />当たった人は次から外す</label>
@@ -131,18 +133,20 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
           <p class="out-sample rl-sample" id="rl-sample" hidden><span class="sample-tag">見本</span>見本の名前で回せます。参加者の欄に名前を入れると、入れ替わります。</p>
           <div class="rl-top">
             <p class="rl-what" id="rl-what"></p>
-            <button type="button" class="btn btn-ghost btn-sm" id="rl-full" aria-pressed="false"><Icon name="expand" size={15} /><span>大きく表示</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" id="rl-full"><Icon name="expand" size={15} /><span>大きく表示</span></button>
           </div>
           <div class="rl-wheel-wrap">
             <span class="rl-pointer" aria-hidden="true"></span>
             <div class="rl-wheel" id="rl-wheel" aria-hidden="true"></div>
             <button type="button" class="rl-hub" id="rl-hub" aria-label="ルーレットを回す">回す</button>
           </div>
-          <p class="rl-left" id="rl-left" aria-live="polite"></p>
+          <p class="rl-left" id="rl-left"></p>
+          <!-- 読み上げは「全員決まった」など状態が変わったときだけ（人数の表示は、入力のたびに読まれないよう rl-left に分ける） -->
+          <p class="sr-only" id="rl-say" role="status"></p>
           <button type="button" class="btn btn-primary btn-lg rl-go" id="rl-go"><Icon name="reset" size={19} />回す</button>
 
-          <!-- 結果（止まったら出る） -->
-          <div class="rl-result" id="rl-result" role="dialog" aria-modal="false" aria-labelledby="rl-win" hidden>
+          <!-- 結果（止まったら出る）。「次の順番は 田中」のように、見出しと名前を合わせて読む -->
+          <div class="rl-result" id="rl-result" role="dialog" aria-modal="false" aria-labelledby="rl-k rl-win" hidden>
             <div class="rl-confetti" aria-hidden="true"></div>
             <p class="rl-k" id="rl-k">選ばれたのは</p>
             <p class="rl-win" id="rl-win"></p>
@@ -175,6 +179,9 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
 <style is:global>
   .rl-split{grid-template-columns:minmax(0,320px) minmax(0,1fr)}
   @media(max-width:860px){.rl-split{grid-template-columns:minmax(0,1fr)}}
+  /* ルーレットへの近道：入力欄とルーレットが縦に並ぶ幅だけ出す */
+  .rl-jump{display:none}
+  @media(max-width:860px){.rl-jump{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;min-height:44px;font-weight:700;font-size:15px;color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px}}
   .rl-cands .chips{margin-top:6px;max-height:11em;overflow:auto}
   .rl-cands .chip{font-size:14px}
   .rl-cands .chip.off{text-decoration:line-through;color:var(--muted);background:var(--paper);box-shadow:none;border-style:dashed}
@@ -183,7 +190,8 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
   .rl-top{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
   .rl-what{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,2.6vw,24px);color:var(--ink);overflow-wrap:anywhere}
   .rl-wheel-wrap{position:relative;width:min(100%,520px);aspect-ratio:1/1}
-  .rl-wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 18px 40px -22px rgba(20,38,52,.45),0 0 0 6px #fff,0 0 0 8px var(--line-2);transition:transform 4.6s cubic-bezier(.12,.72,.08,1);will-change:transform}
+  /* 回った四角の角（透明）が下の「回す」ボタンに重なり、押しても反応しないことがあるので、ルーレット自体はクリックを受けない */
+  .rl-wheel{pointer-events:none;width:100%;height:100%;border-radius:50%;box-shadow:0 18px 40px -22px rgba(20,38,52,.45),0 0 0 6px #fff,0 0 0 8px var(--line-2);transition:transform 4.6s cubic-bezier(.12,.72,.08,1);will-change:transform}
   .rl-wheel svg{display:block;width:100%;height:100%}
   .rl-pointer{position:absolute;left:50%;top:-6px;z-index:3;width:34px;height:40px;transform:translateX(-50%);background:var(--ink);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
   .rl-stage.spinning .rl-pointer{animation:rlTick .12s ease-in-out infinite alternate}
@@ -191,10 +199,12 @@ const PRESETS = ["次の順番", "当番", "発表者", "景品の当選者", "�
   .rl-hub{position:absolute;left:50%;top:50%;z-index:2;width:22%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;color:var(--primary-ink);font-family:var(--font-display);font-weight:800;font-size:clamp(15px,2.6vw,22px);box-shadow:0 6px 16px -6px rgba(20,38,52,.45),inset 0 0 0 3px var(--primary);transition:transform .15s}
   .rl-hub:hover{transform:translate(-50%,-50%) scale(1.05)}
   .rl-hub:active{transform:translate(-50%,-50%) scale(.95)}
-  .rl-hub:disabled{color:var(--muted);box-shadow:0 6px 16px -6px rgba(20,38,52,.3),inset 0 0 0 3px var(--line-2);cursor:default;transform:translate(-50%,-50%)}
+  /* 回っているあいだは aria-disabled（押せないが、フォーカスは残す）。回す人がいないときは disabled */
+  .rl-hub:disabled,.rl-hub[aria-disabled="true"]{color:var(--muted);box-shadow:0 6px 16px -6px rgba(20,38,52,.3),inset 0 0 0 3px var(--line-2);cursor:default;transform:translate(-50%,-50%)}
   .rl-left{font-size:14.5px;font-weight:700;color:var(--muted)}
   .rl-go{min-width:min(100%,280px);font-size:19px;min-height:60px}
-  .rl-go:disabled{opacity:.6}
+  .rl-go:disabled,.rl-go[aria-disabled="true"]{opacity:.6;cursor:default}
+  .rl-go[aria-disabled="true"]:active{transform:none!important}
   /* 結果 */
   .rl-result{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:var(--g-md);text-align:center;background:rgba(255,255,255,.93);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:var(--r-lg);animation:tpIn .3s ease both;overflow:hidden}
   .rl-result[hidden]{display:none}
