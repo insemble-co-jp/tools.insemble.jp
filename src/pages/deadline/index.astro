@@ -4,17 +4,18 @@
    アプリとして置ける（PWA）：public/deadline/manifest.webmanifest・sw.js。アプリで開いたときは、サイトの枠を隠してツールだけを出す */
 import ToolPage from "../../layouts/ToolPage.astro";
 import Icon from "../../components/Icon.astro";
+import NewTab from "../../components/NewTab.astro";
 
 const FAQ = [
-  { q: "入れた締切や「今日やること」は、どこかに送られますか？", a: "送られません。入れた内容は、お使いのブラウザの中（localStorage）にだけ保存し、運営者のサーバーにも外部のサービスにも届きません。そのため、別のパソコンやスマホでは見られません。ほかの端末に移したいときは、「コピーしてNotion・Excelに貼る」でコピーした一覧を、移す先の「Notion・Excelからまとめて貼り付け」に貼ってください。" },
+  { q: "入れた締切や「今日やること」は、どこかに送られますか？", a: "送られません。入れた内容は、お使いのブラウザの中（localStorage）にだけ保存し、運営者のサーバーにも外部のサービスにも届きません。そのため、別のパソコンやスマホでは見られません。反対に、同じパソコンで同じブラウザを使う人には見えるので、共用のパソコンでは、使い終わったら締切や今日やることを削除するか、ブラウザの閲覧履歴データ（サイトのデータ）を消してください。ほかの端末に移したいときは、「コピーしてNotion・Excelに貼る」でコピーした一覧を、移す先の「Notion・Excelからまとめて貼り付け」に貼ってください。" },
   { q: "データが消えることはありますか？", a: "あります。ブラウザの「閲覧履歴データの削除」などでサイトのデータを消すと、入れた締切も一緒に消えます。シークレットウィンドウ（履歴を残さない画面）で使った場合は、ウィンドウを閉じると消えます。大事な締切は、ときどき「Excelに書き出す（バックアップにも）」でファイルに保存しておくと、消えても手元に残ります。" },
   { q: "日付だけを入れたとき、期限は何時になりますか？", a: "その日の23時59分59秒までとして数えます。たとえば10月10日とだけ入れると、10月10日が終わる瞬間までが残り時間になります。時刻を決めたいときは、「12:00」「18:00」などのボタンを押すか、時刻の欄で選んでください。時刻は、お使いの端末の時計（タイムゾーン＝地域ごとの標準時）に合わせています。" },
   { q: "入れたあとで、締切の名前や期限の日時を変えられますか？", a: "変えられます。締切のカードの名前や、今日やることの文字を押すと、その場で書き換えられます。Enter キーを押すか、ほかの場所を押すと保存し、Esc キーを押すと元の名前に戻ります。期限の日時は、カードの右上にある日時を押すと、入力欄が開いて変えられます。「明日」「18:00」などのボタンも使えます。完了にした締切は、「戻す」で未完了にしてから変えてください。" },
   { q: "Notion・Excelとのあいだで、締切をまとめて出し入れできますか？", a: "できます。入れるときは、「締切を追加」を押し、入力欄の上にある「Notion・Excelからまとめて貼り付け」に切り替えて、1行に1件ずつ「タスク名」と「期限」を貼り付けてください。3列目に担当（誰の締切か）があれば、それも読み取ります。Notionの表は、見出しの行（「名前」「担当者」「期限」など）ごとコピーして貼ると、列の名前から担当と期限を見分け、ステータスなどほかの列は読み飛ばします。期限は「2026-10-10」「2026/10/10」「10月10日」などの書き方で入れられ、後ろに「18:00」のように時刻も付けられます。期間（11月20日 → 11月22日）は、終わりの日を期限にします。持ち出すときは、ツールの下の「コピーしてNotion・Excelに貼る」で「タスク名」「期限」（人の締切があれば「担当」も）の列をコピーできます。残り日数が自動で変わるファイルにしたいときは、「Excelに書き出す（バックアップにも）」を押してください。このファイルは「まとめて貼り付け」の「CSVファイルを選ぶ」から読み戻せて、完了の印も戻ります。すでに入っている締切は、二重には入りません。", cta: { label: "まとめて貼り付ける", do: "bulk" } },
   { q: "チームメンバーの締切も、一緒に数えられますか？", a: "数えられます。締切を入れるときに「誰の締切」に名前を入れると、カードに名前が付きます。空欄のままなら自分の締切です。人の締切があると、一覧の上に「すべて」「自分」と名前ごとのボタンが出て、押した人の締切だけに絞り込めます。絞り込むと、上の1行のお知らせ・ミニ表示・タブ名も、その人の締切だけで数えます。入れた名前も、このブラウザの中にだけ保存し、メンバーには送られません。" },
   { q: "やることが多いとき、案件ごとに分けられますか？", a: "分けられます。「今日やること」の入力欄の下で案件の名前を入れるか、使ったことのある案件のボタンを押してから書くと、その案件のやることになります。「自社サイト_事例の掲載」のように「_」（アンダーバー）でつないで書いても、案件と内容に分けます。今日やらないものは「あとで」に置いておけば、案件ごとにまとまって並びます。「今日へ」を押したものだけが「今日やること」に出て、終わらなかったものは翌朝「あとで」に戻ります。" },
-  { q: "パソコンに常に表示しておけますか？", a: "できます。Chrome や Edge では、ツールのいちばん上にある「アプリとして置く」を押すと、ブラウザとは別のウィンドウで開くアプリとして置けます。画面の隅に置いて「ミニ」を押すと、ウィンドウが締切を1行ずつ並べた小さな表示に縮み、もう一度押すと元の大きさに戻ります。デスクトップやタスクバーのアイコンを右クリックすると、「締切を追加」「今日やることを書く」をすぐに開けます。Mac の Safari では、macOS 14 以降なら、メニューバーの「ファイル」から「Dockに追加」を選ぶと置けます。iPhone・Android では、共有メニューやブラウザのメニューにある「ホーム画面に追加」から置けます。置き方が分からないときは、「アプリとして置く」を押すと、お使いのブラウザでの手順を表示します。Firefox のパソコン版はアプリとして置けないため、Chrome・Edge・Safari で開いてください。置いたあとは、ネットにつながっていなくても使えます。", cta: { label: "アプリとして置く", do: "place" } },
-  { q: "締切の時間になったら、通知は来ますか？", a: "通知や音は出しません。作業の邪魔をしないよう、画面の中で静かに知らせます。ツールの上の1行のお知らせと、締切のカードの色が、締切が近づくにつれて変わります。ブラウザのタブ名にも「あと3時間 | あと何日？」のように、いちばん近い締切までの残り時間が出るので、ほかのタブで作業していても目に入ります。1か月以上先の契約更新など、当日にメールで知らせてほしい期日には、同じインセンブルがつくっている「きじかん」が向いています。" },
+  { q: "パソコンに常に表示しておけますか？", a: "できます。Chrome や Edge では、ツールのいちばん上にある「アプリとして置く」を押すと、ブラウザとは別のウィンドウで開くアプリとして置けます。画面の隅に置いて「ミニ」を押すと、ウィンドウが締切を1行ずつ並べた小さな表示に縮み、もう一度押すと元の大きさに戻ります。デスクトップやタスクバーのアイコンを右クリックすると、「締切を追加」「今日やることを書く」をすぐに開けます。Mac の Safari では、macOS 14 以降なら、メニューバーの「ファイル」から「Dockに追加」を選ぶと置けます。iPhone・Android では、共有メニューやブラウザのメニューにある「ホーム画面に追加」から置けます。置き方が分からないときは、「アプリとして置く」を押すと、お使いのブラウザでの手順を表示します。Firefox は、Windows 版のバージョン 143 以降なら、アドレスバーに出るウェブアプリのボタンからタスクバーに置けます。それ以外のパソコンの Firefox では置けないため、Chrome・Edge・Safari で開いてください。置いたあとは、ネットにつながっていなくても使えます。", cta: { label: "アプリとして置く", do: "place" } },
+  { q: "締切の時間になったら、通知は来ますか？", a: "通知や音は出しません。作業の邪魔をしないよう、画面の中で静かに知らせます。ツールの上の1行のお知らせと、締切のカードの色が、締切が近づくにつれて変わります。ブラウザのタブ名にも「あと3時間 | あと何日？」のように、いちばん近い締切までの残り時間が出るので、ほかのタブで作業していても目に入ります。パソコンの Chrome・Edge などでアプリとして置いた場合は、24時間を切った締切と期限を過ぎた締切の件数が、アプリのアイコンに数字（バッジ）でも出ます（端末の設定によっては出ません）。1か月以上先の契約更新など、当日にメールで知らせてほしい期日には、同じinsembleがつくっている「きじかん」が向いています。" },
 ];
 
 const SCENES = {
@@ -54,15 +55,17 @@ const SCENES = {
    どこから来たかは、きじかん側で utm_content（composer＝追加欄／cta＝相談の箱）を見て分ける */
 const KIJICAN = (from: string) => `https://kijican.jp/?utm_source=insemble-tools&utm_medium=referral&utm_campaign=deadline&utm_content=${from}`;
 
-/* Claude Design のフォント（数字は Bricolage Grotesque、日本語は Zen Kaku Gothic New、関数は IBM Plex Mono） */
-const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Mono:wght@400&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap";
+/* Claude Design のフォント（数字は Bricolage Grotesque、日本語は Zen Kaku Gothic New、関数は IBM Plex Mono）
+   ウェイトは CSS で使うものだけ：数字 600／日本語 400・700／関数 400（日本語のフォントは重いので、太字は 700 の1つにまとめた）
+   ここを変えたら public/deadline/sw.js の FONT_CACHE の数字も上げる（古いフォントを端末から消すため） */
+const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=IBM+Plex+Mono:wght@400&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap";
 
 const LOGO = `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="#2E6A74"/><circle cx="11" cy="11" r="5.6" stroke="#F4F7F7" stroke-width="1.6"/><path d="M11 11V5.4A5.6 5.6 0 0 1 16.6 11Z" fill="#FF8A4C"/></svg>`;
 const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M5.5 1.5v8M1.5 5.5h8" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/></svg>`;
 ---
 <ToolPage
   slug="deadline"
-  title="締切まであと何日？残り日数・時間を自動でカウントダウン｜あと何日？｜insemble tools"
+  title="締切まであと何日？残り時間を自動でカウントダウン｜insemble tools"
   description="締切を入れると、残り時間を「あと2日14時間」「あと42分」と自動でカウントダウンする無料ツールです。デスクトップやスマホのホーム画面にアプリとして置け、Notion・Excelとの貼り付けもできます。登録不要で、データはブラウザの中だけに保存します。"
   ogTitle="あと何日？｜締切までの残り時間を、いつも目の前に"
   h1="あと何日？｜締切までの残り時間を数える無料ツール"
@@ -121,7 +124,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
     ]
   }}
   appCategory="BusinessApplication"
-  updated="2026-12-22"
+  updated="2026-12-25"
   app={{ manifest: "/deadline/manifest.webmanifest", icon: "/deadline/apple-touch-icon.png", themeColor: "#F4F7F7" }}
   fonts={FONTS}
 >
@@ -159,7 +162,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
           <div class="an-sh">
             <h2 id="an-dl-h">締切</h2>
             <span class="an-sn" id="an-dl-n"></span>
-            <button type="button" class="an-add" id="an-open" aria-keyshortcuts="N" title="ショートカット: N"><Fragment set:html={PLUS(11)} />締切を追加</button>
+            <button type="button" class="an-add" id="an-open"><Fragment set:html={PLUS(11)} />締切を追加</button>
           </div>
 
           <!-- 誰の締切を見るか（人の締切があるときだけ。ボタンは JS で入れる） -->
@@ -194,11 +197,17 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
               <button type="button" class="an-link" id="an-mode" aria-controls="an-one an-bulk">Notion・Excelからまとめて貼り付け</button>
             </div>
             <div class="an-one" id="an-one">
-              <input class="an-tin-title" id="an-title" type="text" placeholder="何の締切？（例：サイト公開）" aria-label="締切の名前" maxlength="120" autocomplete="off" enterkeyhint="done" />
+              <!-- 入力の誤りは、欄の下に文字で出す（aria-describedby で欄と結ぶ。中身は JS で入れる） -->
+              <div class="an-field">
+                <label class="an-lbl" for="an-title">締切の名前</label>
+                <input class="an-tin-title" id="an-title" type="text" placeholder="例：サイト公開" maxlength="120" autocomplete="off" enterkeyhint="done" aria-describedby="an-title-err" />
+                <p class="an-err" id="an-title-err" hidden></p>
+              </div>
               <fieldset class="an-fs">
                 <legend>日付</legend>
                 <div class="an-chips" id="an-dchips"></div>
-                <input class="an-pick" id="an-date" type="date" aria-label="日付を選ぶ" />
+                <input class="an-pick" id="an-date" type="date" aria-label="日付を選ぶ" aria-describedby="an-date-err" />
+                <p class="an-err" id="an-date-err" hidden></p>
               </fieldset>
               <fieldset class="an-fs">
                 <legend>時刻</legend>
@@ -211,12 +220,12 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
                 <div class="an-chips" id="an-wchips"></div>
                 <input class="an-pick an-who-in" id="an-who" type="text" placeholder="空欄なら自分" aria-label="誰の締切か（空欄なら自分）" maxlength="30" autocomplete="off" enterkeyhint="done" />
               </fieldset>
-              <p class="an-kj" id="an-kj" hidden>1か月以上先の期日は、インセンブルの「<a href={KIJICAN("composer")} target="_blank" rel="noopener">きじかん</a>」に登録しておくと、当日にメールで知らせてくれます。</p>
+              <p class="an-kj" id="an-kj" hidden>1か月以上先の期日は、insembleの「<a href={KIJICAN("composer")} target="_blank" rel="noopener">きじかん<NewTab size={12} /></a>」に登録しておくと、当日にメールで知らせてくれます。</p>
             </div>
             <div class="an-bulk" id="an-bulk" hidden>
               <label class="an-blabel" for="an-bulk-in">1行に1件ずつ、「タスク名」と「期限」をタブかカンマで区切って貼り付けてください。3列目に担当を入れると、人ごとに分けられます。CSVファイルも読み込めます。</label>
               <pre class="an-eg" id="an-eg"></pre>
-              <textarea class="an-bta" id="an-bulk-in" rows="5" spellcheck="false" placeholder="ここに貼り付け（CSVファイルをドロップしても読み込めます）"></textarea>
+              <textarea class="an-bta" id="an-bulk-in" rows="5" spellcheck="false" placeholder="ここに貼り付け（CSVファイルをドロップしても読み込めます）" aria-describedby="an-bres"></textarea>
               <div class="an-frow">
                 <label class="an-file">
                   <input type="file" id="an-file" accept=".csv,.tsv,.txt,text/csv,text/plain" />
@@ -254,18 +263,22 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
 
         <section class="an-today" aria-labelledby="an-today-btn">
           <h2 class="an-th">
-            <button type="button" id="an-today-btn" aria-expanded="false" aria-controls="an-tbody" aria-keyshortcuts="T">
+            <button type="button" id="an-today-btn" aria-expanded="false" aria-controls="an-tbody">
               <span class="an-caret" aria-hidden="true"></span><span class="an-tt">今日やること</span><span class="an-td" id="an-tdate"></span>
               <span class="an-tc" id="an-tcount"></span>
             </button>
           </h2>
           <div class="an-tbody" id="an-tbody" hidden>
             <div class="an-tbar" aria-hidden="true"><i id="an-tbar"></i></div>
-            <label class="an-tin"><Fragment set:html={PLUS(14, 1.6)} /><input id="an-task" type="text" placeholder="今日やることを書いて Enter" aria-label="今日やること（Enterで追加）" maxlength="120" autocomplete="off" enterkeyhint="done" /></label>
-            <div class="an-gpick" role="group" aria-label="案件（任意）">
-              <div class="an-chips" id="an-gchips"></div>
-              <input class="an-pick an-tag-in" id="an-tag" type="text" placeholder="案件（任意）" aria-label="案件の名前（空欄ならなし）" maxlength="30" autocomplete="off" enterkeyhint="next" />
+            <div class="an-field">
+              <label class="an-lbl" for="an-task">やることを足す（Enter で追加）</label>
+              <div class="an-tin"><Fragment set:html={PLUS(14, 1.6)} /><input id="an-task" type="text" placeholder="例：見積書を送る" maxlength="120" autocomplete="off" enterkeyhint="done" /></div>
             </div>
+            <fieldset class="an-fs an-gpick">
+              <legend>案件（任意）</legend>
+              <div class="an-chips" id="an-gchips"></div>
+              <input class="an-pick an-tag-in" id="an-tag" type="text" placeholder="案件の名前" aria-label="案件の名前（空欄ならなし）" maxlength="30" autocomplete="off" enterkeyhint="next" />
+            </fieldset>
             <div class="an-ask" id="an-split" hidden>
               <p id="an-split-t"></p>
               <div class="an-ask-a">
@@ -295,9 +308,10 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
         </div>
       </div>
 
-      <p class="an-ft"><span id="an-store">データはこのブラウザの中だけに保存されます</span><a class="an-pw" href="/">Powered by インセンブル</a></p>
+      <p class="an-ft"><span id="an-store">データはこのブラウザの中だけに保存されます</span><a class="an-pw" href="/">Powered by insemble</a></p>
 
-      <div class="an-toast" id="an-toast" hidden><span id="an-toast-t" role="status"></span><button type="button" id="an-undo" hidden>元に戻す</button></div>
+      <!-- お知らせ・元に戻す。読み上げは JS から an-live で行う（隠れている欄の中の文字は読まれないことがあるため） -->
+      <div class="an-toast" id="an-toast" hidden><span id="an-toast-t"></span><button type="button" id="an-undo" hidden>元に戻す</button><button type="button" class="an-tclose" id="an-tclose" aria-label="お知らせを閉じる"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
     </div>
   </div>
 
@@ -307,7 +321,11 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
 </ToolPage>
 
 <style is:global>
-  /* ===== あと何日？（Claude Design のデザインを写したもの。色・寸法はデザインの値のまま） ===== */
+  /* ===== あと何日？（Claude Design のデザインを写したもの。色・形はデザインの値を元に、
+     文字の大きさ・コントラスト・押せる大きさをサイトの基準に合わせて直した） =====
+     ・文字の入るボタン・欄は height ではなく min-height（文字を大きくしても、折り返しても、はみ出さない）
+     ・文字は 12px 以上、読ませる文は 13〜14px・行間 1.7。文字は 4.5:1、入力欄の枠などは 3:1 以上
+     ・影を持つのは主役のパネル（.tp-panel）とトーストだけ。カード・付箋は罫線と角丸で区切る */
   @keyframes aw-in{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
   @keyframes aw-flip{0%{opacity:0;transform:translateY(8px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
   @keyframes aw-breathe{0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,.45)}50%{box-shadow:0 0 0 5px rgba(234,88,12,0)}}
@@ -325,13 +343,15 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an:not(.is-ready) .an-main{min-height:760px}
   .an button{font-family:inherit;cursor:pointer;color:inherit}
   .an :focus-visible{outline:2px solid #2E6A74;outline-offset:2px}
+  /* 濃い地（期限オーバーのカード・お知らせ、トースト）の上では、フォーカスの枠を明るい色にする（地との差 3:1 以上） */
+  .an :is(.an-card[data-st="over"],.an-notice[data-st="over"],.an-toast) :focus-visible{outline-color:#FF8A4C}
   .an-num,.an-clock,.an-n,.an-tc,.an-prev b,.an-mshort{font-family:"Bricolage Grotesque","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
 
   /* ヘッダー */
   .an-hd{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #DFE7E8;background:#F4F7F7}
-  .an-brand{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-size:16px;font-weight:900;letter-spacing:.02em}
+  .an-brand{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:.02em}
   .an-clock{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#4E5E61;white-space:nowrap}
-  .an-hbtn{flex:none;white-space:nowrap;height:30px;padding:0 10px;display:flex;align-items:center;gap:6px;border-radius:8px;border:1px solid #CFDADC;background:#fff;font-size:12px;font-weight:700;color:#1B2A2D}
+  .an-hbtn{flex:none;white-space:nowrap;min-height:30px;padding:4px 10px;display:flex;align-items:center;gap:6px;border-radius:8px;border:1px solid #CFDADC;background:#fff;font-size:12px;font-weight:700;line-height:1.3;color:#1B2A2D}
   .an-hbtn:hover{border-color:#1B2A2D}
   .an-hbtn[aria-pressed="true"]{background:#2E6A74;border-color:#2E6A74;color:#fff}
   /* アプリとして置く：ヘッダーでこれだけ塗る（いちばん伝えたい機能なので） */
@@ -346,105 +366,117 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-notice[data-st="over"]{--n-bg:#1E3438;--n-ink:#F4F7F7;--n-ibg:#2E4A4F;--n-iink:#FF8A4C}
   .an-notice.is-in{animation:aw-in .45s ease-out}
   .an-nic{width:22px;height:22px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--n-ibg);color:var(--n-iink)}
-  .an-ntx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13.5px;line-height:1.45}
+  .an-ntx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13.5px;line-height:1.5}
   .an-ntx b{font-weight:700;text-wrap:pretty}
   .an-ntx span{font-size:12px}
-  .an-later{flex:none;font-size:12px;font-weight:700;padding:4px 6px;border-radius:6px}
+  .an-later{flex:none;min-height:28px;font-size:12px;font-weight:700;line-height:1.3;padding:4px 8px;border-radius:6px}
   .an-later:hover{background:rgba(127,127,127,.15)}
 
   /* 本体（幅が広くても 640px の1カラム） */
   .an-main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:16px 20px 12px;display:flex;flex-direction:column;gap:16px}
   .an-dl{display:flex;flex-direction:column;gap:12px;min-width:0}
   .an-sh{display:flex;align-items:center;gap:8px;min-height:32px}
-  .an-sh h2{font-size:15px;font-weight:900;letter-spacing:.04em}
+  .an-sh h2{font-size:15px;font-weight:700;letter-spacing:.04em}
   .an-sn{font-size:12px;color:#617275}
-  .an-add{margin-left:auto;height:32px;padding:0 12px 0 10px;display:flex;align-items:center;gap:6px;border-radius:9px;border:1px solid #2E6A74;background:#2E6A74;color:#F4F7F7!important;font-size:12.5px;font-weight:700;transition:transform .15s}
+  /* いちばん使うボタン（締切を追加・追加する・最初の締切を入れる）は 44px 以上 */
+  .an-add{margin-left:auto;min-height:44px;padding:6px 14px 6px 12px;display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #2E6A74;background:#2E6A74;color:#F4F7F7!important;font-size:13px;font-weight:700;line-height:1.3;transition:transform .15s}
   .an-add:hover{transform:translateY(-1px)}
   .an-add:active{transform:scale(.97)}
-  .an-samples{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#4E5E61;padding:0 2px}
-  .an-samples button{font-size:12px;font-weight:700;color:#1B2A2D;text-decoration:underline;text-underline-offset:3px}
-  .an-btn{height:36px;padding:0 14px;border-radius:10px;border:1px solid #CFDADC;background:#fff;color:#4E5E61!important;font-size:13px;font-weight:700}
+  .an-samples{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;font-size:14px;line-height:1.7;color:#4E5E61;padding:0 2px}
+  .an-samples button{min-height:28px;padding:2px;font-size:14px;font-weight:700;color:#1B2A2D;text-decoration:underline;text-underline-offset:3px}
+  .an-btn{min-height:36px;padding:6px 14px;border-radius:10px;border:1px solid #CFDADC;background:#fff;color:#4E5E61!important;font-size:13px;font-weight:700;line-height:1.3}
   .an-btn.is-primary{border-color:#2E6A74;background:#2E6A74;color:#fff!important}
-  .an-btn.is-primary[aria-disabled="true"]{border-color:#93A1A4;background:#93A1A4}
-  .an-btn.is-ink{align-self:flex-start;height:34px;border-color:#1B2A2D;color:#1B2A2D!important;font-size:12.5px}
+  /* まだ追加できない（押すと、足りないところを文字で知らせる）。白い文字と 5:1 */
+  .an-btn.is-primary[aria-disabled="true"]{border-color:#617275;background:#617275}
+  .an-btn.is-ink{align-self:flex-start;min-height:44px;border-color:#1B2A2D;color:#1B2A2D!important}
   .an-ask{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #DFE7E8;animation:aw-in .35s ease-out}
-  .an-ask p{flex:1;min-width:200px;font-size:13px;line-height:1.6;color:#3E4D50}
+  .an-ask p{flex:1;min-width:200px;font-size:14px;line-height:1.7;color:#3E4D50}
   .an-ask b{color:#1B2A2D}
   .an-ask-a{display:flex;gap:6px}
-  .an-ask .an-btn{height:32px;padding:0 12px;font-size:12.5px}
+  .an-ask .an-btn{padding:6px 12px}
 
   /* 締切を追加 */
-  .an-composer{background:#fff;border:1.5px solid #2E6A74;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px;animation:aw-in .28s ease-out;box-shadow:0 10px 30px -18px rgba(27,42,45,.5)}
+  .an-composer{background:#fff;border:1.5px solid #2E6A74;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px;animation:aw-in .28s ease-out}
   .an-ctop{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
-  .an-cmode{font-size:11.5px;font-weight:700;color:#617275;letter-spacing:.06em}
-  .an-link{margin-left:auto;font-size:12px;font-weight:700;color:#2E6A74!important;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+  .an-cmode{font-size:12px;font-weight:700;color:#617275;letter-spacing:.06em}
+  .an-link{margin-left:auto;min-height:28px;font-size:13px;font-weight:700;line-height:1.3;color:#2E6A74!important;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
   .an-one,.an-bulk{display:flex;flex-direction:column;gap:14px}
-  .an-tin-title{width:100%;border:none;outline:none;background:transparent;font-size:18px;font-weight:700;color:#1B2A2D;padding:2px 0;font-family:inherit}
-  .an-tin-title::placeholder,.an-tin input::placeholder,.an-bta::placeholder{color:#93A1A4}
-  .an-tin-title[aria-invalid="true"]{animation:aw-nudge .4s ease-in-out}
-  .an-fs{border:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .an-fs legend{float:left;width:100%;margin-bottom:8px;font-size:11.5px;font-weight:700;color:#617275;letter-spacing:.06em}
+  /* 見えるラベル（名前・今日やること）と、欄のまとまりの見出し（日付・時刻・誰の締切・案件） */
+  .an-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .an-lbl,.an-fs legend{font-size:12px;font-weight:700;line-height:1.5;color:#617275;letter-spacing:.06em}
+  .an-tin-title{width:100%;min-height:44px;border:1px solid #6F8285;border-radius:10px;background:#fff;font-size:18px;font-weight:700;color:#1B2A2D;padding:6px 12px;font-family:inherit}
+  /* Firefox は placeholder を薄く（opacity）するので、1 に戻して色で 4.5:1 を確保する */
+  .an-tin-title::placeholder,.an-tin input::placeholder,.an-bta::placeholder,.an-pick::placeholder,.an-gin::placeholder{color:#617275;font-weight:400;opacity:1}
+  .an-tin-title[aria-invalid="true"]{border-color:#C2410C;animation:aw-nudge .4s ease-in-out}
+  .an-tin-title.is-nudge{animation:aw-nudge .4s ease-in-out}
+  /* 入力の誤り（色だけでなく、文字で出す） */
+  .an-err{font-size:13px;font-weight:700;line-height:1.6;color:#C2410C}
+  .an-fs .an-err{flex-basis:100%}
+  .an-fs{border:none;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .an-fs legend{float:left;width:100%;margin-bottom:8px}
   .an-chips{display:contents}
-  .an-chip{height:32px;padding:0 11px;border-radius:999px;border:1px solid #CFDADC;background:#fff;color:#1B2A2D;font-size:12.5px;font-weight:700;transition:background-color .15s,color .15s}
+  /* チップ：長い名前は折り返して、高さが伸びる */
+  .an-chip{min-height:32px;max-width:100%;padding:5px 11px;border-radius:999px;border:1px solid #CFDADC;background:#fff;color:#1B2A2D;font-size:12.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;transition:background-color .15s,color .15s}
   .an-chip.is-time{font-family:"Bricolage Grotesque",sans-serif;font-size:13px;font-weight:600}
   .an-chip[aria-pressed="true"]{background:#2E6A74;border-color:#2E6A74;color:#fff}
-  .an-pick{height:32px;padding:0 8px;border-radius:8px;border:1px solid #CFDADC;background:#F4F7F7;color:#1B2A2D;font-size:12.5px;font-family:inherit}
-  .an-hint{font-size:11.5px;color:#617275;margin-top:-6px}
-  .an-kj{font-size:12px;line-height:1.6;color:#4E5E61;margin-top:-8px}
+  .an-pick{min-height:32px;padding:0 8px;border-radius:8px;border:1px solid #6F8285;background:#F4F7F7;color:#1B2A2D;font-size:12.5px;font-family:inherit}
+  .an-pick[aria-invalid="true"]{border-color:#C2410C}
+  .an-hint{font-size:13px;line-height:1.7;color:#617275;margin-top:-6px}
+  .an-kj{font-size:14px;line-height:1.7;color:#4E5E61;margin-top:-8px}
   .an-kj a{font-weight:700;color:#2E6A74;text-decoration:underline;text-underline-offset:3px}
-  .an-blabel{font-size:13px;font-weight:700;line-height:1.6}
-  .an-eg{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.7;color:#4E5E61;background:#F4F7F7;border-radius:10px;padding:8px 12px;white-space:pre;overflow-x:auto;tab-size:14}
-  .an-bta{width:100%;min-height:7.5em;resize:vertical;border:1px solid #CFDADC;border-radius:11px;padding:10px 12px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;line-height:1.7;color:#1B2A2D;background:#fff}
-  .an-bta:focus{outline:none;border-color:#2E6A74;box-shadow:0 0 0 3px #D9ECEA}
+  .an-blabel{font-size:14px;font-weight:700;line-height:1.7}
+  .an-eg{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.7;color:#4E5E61;background:#F4F7F7;border-radius:10px;padding:8px 12px;white-space:pre;overflow-x:auto;tab-size:14}
+  .an-bta{width:100%;min-height:7.5em;resize:vertical;border:1px solid #6F8285;border-radius:11px;padding:10px 12px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;line-height:1.7;color:#1B2A2D;background:#fff}
+  .an-bta:focus{border-color:#2E6A74}
   .an-bta.is-over{border-color:#2E6A74;box-shadow:0 0 0 3px #D9ECEA;background:#F4FAF9}
   .an-frow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-6px}
-  .an-file{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid #CFDADC;border-radius:10px;font-size:12.5px;font-weight:700;color:#2E6A74;background:#fff;cursor:pointer}
+  .an-file{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid #CFDADC;border-radius:10px;font-size:13px;font-weight:700;color:#2E6A74;background:#fff;cursor:pointer}
   .an-file:hover{border-color:#2E6A74;background:#F4FAF9}
   .an-file:focus-within{outline:2px solid #2E6A74;outline-offset:2px}
   .an-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-  .an-fname{font-size:12px;color:#617275;overflow-wrap:anywhere}
-  .an-fhint{font-size:12px;line-height:1.6;color:#617275;margin-top:-8px}
-  .an-bres{font-size:12.5px;line-height:1.6;color:#4E5E61}
+  .an-fname{font-size:13px;color:#617275;overflow-wrap:anywhere}
+  .an-fhint{font-size:13px;line-height:1.7;color:#617275;margin-top:-8px}
+  .an-bres{font-size:14px;line-height:1.7;color:#4E5E61}
   .an-bres b{color:#1B2A2D}
   .an-bres .is-bad{color:#C2410C}
   .an-bprev{list-style:none;display:flex;flex-direction:column;margin-top:6px;border-top:1px dashed #DFE7E8}
-  .an-bprev li{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #DFE7E8;font-size:12px}
+  .an-bprev li{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed #DFE7E8;font-size:13px}
   .an-bpt{flex:1;min-width:8em;font-weight:700;color:#1B2A2D;overflow-wrap:anywhere}
   .an-bprev .an-who{--ink:#1B2A2D;--bd:#CFDADC;--bg:#fff}
   .an-who-in{width:11em}
   .an-cfoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:12px;border-top:1px dashed #DFE7E8}
+  .an-cfoot .an-btn{min-height:44px}
   .an-prev{display:flex;flex-direction:column;gap:2px;margin-right:auto}
-  .an-prev span{font-size:11px;color:#617275}
+  .an-prev span{font-size:12px;color:#617275}
   .an-prev b{font-size:22px;font-weight:600;letter-spacing:-.02em;color:#1B2A2D}
-  .an-prev b.is-mute{color:#93A1A4;font-family:inherit;font-size:16px;font-weight:700}
+  .an-prev b.is-mute{color:#617275;font-family:inherit;font-size:16px;font-weight:700}
   .an-prev b.is-past{color:#C2410C;font-family:inherit;font-size:16px;font-weight:700}
 
-  /* 締切のカード：通常 → 注意（72時間以内）→ 緊急（24時間以内）→ 超過 */
+  /* 締切のカード：通常 → 注意（72時間以内）→ 緊急（24時間以内）→ 超過。影は付けず、罫線と地の色で分ける */
   .an-cards{display:flex;flex-direction:column;gap:12px}
   /* 状態ごとの色（カードとミニの行で共通） */
   .an-card,.an-mlist li{--bg:#fff;--bd:#DFE7E8;--ink:#1B2A2D;--sub:#617275;--num:#1B2A2D;--pbg:#EAF1F2;--pink:#4E5E61;--dot:#AEBBBD;--bar:#2E6A74;--track:#E6EDEE}
   :is(.an-card,.an-mlist li)[data-st="caution"]{--bg:#FFF9EC;--bd:#F0D9A8;--ink:#3A2A0A;--sub:#86683A;--num:#8A5300;--pbg:#FBEBC4;--pink:#7A4E00;--dot:#D99A1E;--bar:#D99A1E;--track:#F5E6C4}
   :is(.an-card,.an-mlist li)[data-st="urgent"]{--bg:#FFF2EA;--bd:#F3AE86;--ink:#3B1A0A;--sub:#99512C;--num:#C2410C;--pbg:#FFDCC7;--pink:#A3360A;--dot:#EA580C;--bar:#EA580C;--track:#FADCCB}
   :is(.an-card,.an-mlist li)[data-st="over"]{--bg:#1E3438;--bd:#1E3438;--ink:#F4F7F7;--sub:#A9BBBE;--num:#F4F7F7;--pbg:#2E4A4F;--pink:#FFB085;--dot:#FF8A4C;--bar:#FF8A4C;--track:#2E4A4F}
-  .an-card{position:relative;border-radius:18px;padding:16px 18px 12px;background:var(--bg);border:1px solid var(--bd);color:var(--ink);box-shadow:0 1px 0 rgba(27,42,45,.03);
-    transition:background-color .8s ease,border-color .8s ease,color .8s ease,opacity .4s,box-shadow .8s;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-  .an-card[data-st="urgent"]{box-shadow:0 12px 30px -20px rgba(234,88,12,.55)}
-  .an-card[data-st="over"]{box-shadow:0 14px 30px -18px rgba(0,0,0,.55)}
+  .an-card{position:relative;border-radius:18px;padding:16px 18px 12px;background:var(--bg);border:1px solid var(--bd);color:var(--ink);
+    transition:background-color .8s ease,border-color .8s ease,color .8s ease,opacity .4s;display:flex;flex-direction:column;gap:8px;overflow:hidden}
   .an-card.is-featured{padding:22px 22px 16px}
   .an-card.is-done{opacity:.85}
   .an-card.is-in{animation:aw-in .4s ease-out}
   .an-card.is-settle{animation:aw-settle .9s ease-out}
   .an-card.is-nudge{animation:aw-nudge .5s ease-in-out}
   .an-ctop2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .an-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--pbg);color:var(--pink);font-size:11.5px;font-weight:700;letter-spacing:.03em;transition:background-color .8s,color .8s}
+  .an-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--pbg);color:var(--pink);font-size:12px;font-weight:700;letter-spacing:.03em;transition:background-color .8s,color .8s}
   .an-dot{width:7px;height:7px;border-radius:50%;background:var(--dot)}
-  :is(.an-card,.an-mlist li)[data-st="urgent"] .an-dot{animation:aw-breathe 1.8s ease-in-out infinite}
-  :is(.an-card,.an-mlist li)[data-st="over"] .an-dot{animation:aw-breathe 3s ease-in-out infinite}
+  /* 緊急・期限オーバーの点は、状態が変わったときに2回だけ脈打って止まる（5秒以内） */
+  :is(.an-card,.an-mlist li)[data-st="urgent"] .an-dot{animation:aw-breathe 1.8s ease-in-out 2}
+  :is(.an-card,.an-mlist li)[data-st="over"] .an-dot{animation:aw-breathe 2.4s ease-in-out 2}
   /* 誰の締切か（カード・貼り付けの確認）。色は状態に合わせる */
-  .an-who{max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--bd);padding:1px 7px;border-radius:5px}
+  .an-who{max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--bd);padding:1px 7px;border-radius:5px}
   .an-filter{display:flex;flex-wrap:wrap;gap:6px}
-  .an-filter .an-chip{height:28px;padding:0 10px;font-size:12px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .an-smp{font-size:10.5px;font-weight:700;color:var(--sub);border:1px solid var(--bd);padding:1px 6px;border-radius:5px}
+  .an-filter .an-chip{min-height:28px;padding:4px 10px;font-size:12px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-smp{font-size:12px;font-weight:700;color:var(--sub);border:1px solid var(--bd);padding:1px 6px;border-radius:5px}
   .an-date{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
   .an-ttl{font-size:15px;font-weight:700;line-height:1.4;text-wrap:pretty;overflow-wrap:anywhere}
   .is-featured .an-ttl{font-size:17px}
@@ -454,7 +486,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-ren:hover svg,.an-ren:focus-visible svg{opacity:1}
   .an-ren:disabled{cursor:default}
   .an-ren:disabled svg{display:none}
-  .an-edit{display:block;width:100%;min-width:0;margin:-3px 0;padding:2px 6px;border:1px solid #A9C6C5;border-radius:6px;background:#fff;color:#1B2A2D;font:inherit}
+  .an-edit{display:block;width:100%;min-width:0;margin:-3px 0;padding:2px 6px;border:1px solid #6F8285;border-radius:6px;background:#fff;color:#1B2A2D;font:inherit}
   .an-tx:has(.an-edit) i{display:none}
   .an-ren.an-date{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
   .an-card.is-editing{outline:2px solid #2E6A74;outline-offset:2px}
@@ -469,36 +501,36 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-bar{height:4px;border-radius:4px;background:var(--track);overflow:hidden}
   .an-bar i{display:block;height:100%;width:0;background:var(--bar);border-radius:4px;transition:width 1s linear,background-color .8s}
   .an-over{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:2px 0 4px}
-  .an-over b{font-size:26px;font-weight:900;letter-spacing:.01em;line-height:1.1}
+  .an-over b{font-size:26px;font-weight:700;letter-spacing:.01em;line-height:1.1}
   .is-featured .an-over b{font-size:34px}
   .an-over span{font-family:"Bricolage Grotesque",sans-serif;font-size:15px;font-weight:600;color:#FFB085}
   .an-acts{display:flex;align-items:center;gap:2px;margin:0 -6px -4px}
-  .an-act{height:30px;padding:0 8px;display:flex;align-items:center;gap:5px;border-radius:8px;color:var(--sub)!important;font-size:12px;font-weight:700}
+  .an-act{min-height:30px;padding:4px 8px;display:flex;align-items:center;gap:5px;border-radius:8px;color:var(--sub)!important;font-size:12px;font-weight:700;line-height:1.3}
   .an-act:hover,.an-act[aria-expanded="true"]{background:rgba(127,127,127,.14)}
   .an-act.is-del{margin-left:auto;width:30px;padding:0;justify-content:center}
   .an-fx{display:flex;flex-direction:column;border-top:1px dashed var(--bd);margin-top:2px;padding-top:6px;animation:aw-in .25s ease-out}
   .an-fxr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:6px 0}
   .an-fxr+.an-fxr{border-top:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}
-  .an-fxl{font-size:11.5px;font-weight:700;color:var(--sub)}
+  .an-fxl{font-size:12px;font-weight:700;color:var(--sub)}
   .an-fxl small{font-weight:400;margin-left:6px}
-  .an-fxc{grid-column:1;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;overflow-wrap:anywhere}
-  .an-fxb{grid-column:2;grid-row:1/3;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--bd);font-size:11.5px;font-weight:700;color:var(--sub)!important}
+  .an-fxc{grid-column:1;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}
+  .an-fxb{grid-column:2;grid-row:1/3;min-height:30px;padding:4px 10px;border-radius:7px;border:1px solid var(--bd);font-size:12px;font-weight:700;line-height:1.3;color:var(--sub)!important}
   .an-fxb.is-ok{background:#1B2A2D;border-color:#1B2A2D;color:#F4F7F7!important}
-  .an-fxn{font-size:11px;color:var(--sub);padding-top:4px}
-  .an-stamp{position:absolute;right:22px;top:50%;width:76px;height:76px;border-radius:50%;border:3px solid #D2462B;color:#D2462B;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.6);animation:aw-stamp .5s cubic-bezier(.2,1.4,.4,1) forwards;pointer-events:none}
-  .an-stamp b{font-size:24px;font-weight:900;line-height:1}
-  .an-stamp span{font-family:"Bricolage Grotesque",sans-serif;font-size:10px;font-weight:600;margin-top:3px}
+  .an-fxn{font-size:12px;color:var(--sub);padding-top:4px}
+  .an-stamp{position:absolute;right:22px;top:50%;min-width:76px;min-height:76px;padding:6px;border-radius:50%;border:3px solid #D2462B;color:#D2462B;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.6);animation:aw-stamp .5s cubic-bezier(.2,1.4,.4,1) forwards;pointer-events:none}
+  .an-stamp b{font-size:24px;font-weight:700;line-height:1}
+  .an-stamp span{font-family:"Bricolage Grotesque",sans-serif;font-size:12px;font-weight:600;margin-top:3px}
 
   /* 空の状態・完了した締切 */
   .an-empty{border:1.5px dashed #CFDADC;border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:10px;animation:aw-in .3s ease-out}
-  .an-eh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#7D8C8F}
-  .an-ex{font-size:11px;font-weight:700;border:1px solid #DFE7E8;padding:1px 7px;border-radius:999px}
+  .an-eh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#617275}
+  .an-ex{font-size:12px;font-weight:700;border:1px solid #DFE7E8;padding:1px 7px;border-radius:999px}
   .an-en{display:flex;align-items:baseline;gap:6px;color:#C5D1D3;line-height:1}
   .an-en span{font-size:16px;font-weight:700}
   .an-en b{font-family:"Bricolage Grotesque",sans-serif;font-size:52px;font-weight:600;letter-spacing:-.04em}
-  .an-ed{font-size:13px;line-height:1.7;color:#4E5E61}
+  .an-ed{font-size:14px;line-height:1.7;color:#4E5E61}
   .an-done{display:flex;flex-direction:column;gap:4px}
-  .an-dtoggle{align-self:flex-start;padding:6px 2px;display:flex;align-items:center;gap:6px;color:#617275!important;font-size:12px;font-weight:700}
+  .an-dtoggle{align-self:flex-start;min-height:28px;padding:4px 2px;display:flex;align-items:center;gap:6px;color:#617275!important;font-size:12px;font-weight:700;line-height:1.3}
   .an-caret{display:inline-block;transition:transform .2s}
   .an-caret::before{content:"›"}
   [aria-expanded="true"]>.an-caret{transform:rotate(90deg)}
@@ -508,53 +540,55 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-week.is-pop .an-sumi{animation:aw-pop .45s ease-out}
   .an-dlist{list-style:none;display:flex;flex-direction:column;gap:4px}
   .an-dlist li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px dashed #CFDADC;font-size:13px;color:#617275;animation:aw-in .25s ease-out}
-  .an-sumi{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #D2462B;color:#D2462B;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;transform:rotate(-9deg)}
+  /* 「済」のはんこ（飾り。読み上げない） */
+  .an-sumi{min-width:24px;min-height:24px;flex:none;border-radius:50%;border:1.5px solid #D2462B;color:#D2462B;font-size:12px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;transform:rotate(-9deg)}
   .an-dlist .an-dt{flex:1;min-width:0;text-decoration:line-through;text-decoration-color:#AEBBBD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .an-dlist small{font-size:11px;white-space:nowrap}
-  .an-dlist button{font-size:11.5px;font-weight:700;color:#4E5E61!important;padding:4px}
+  .an-dlist small{font-size:12px;white-space:nowrap}
+  .an-dlist button{min-height:28px;font-size:12px;font-weight:700;line-height:1.3;color:#4E5E61!important;padding:4px 6px}
 
-  /* 今日やること（付箋） */
-  .an-today{background:#EAF4F3;border:1px solid #CFE3E1;border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:10px;min-width:0;box-shadow:0 1px 0 #CFE3E1,0 14px 28px -22px rgba(30,90,95,.35)}
+  /* 今日やること（付箋）。地 #EAF4F3 の上の文字は 4.5:1 以上になる色だけ使う */
+  .an-today{background:#EAF4F3;border:1px solid #CFE3E1;border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
   .an-today:has([aria-expanded="true"]){padding:12px 14px}
-  .an-th button{width:100%;display:flex;align-items:center;gap:8px;min-height:28px;text-align:left}
+  .an-th button{width:100%;display:flex;align-items:center;gap:8px;min-height:32px;text-align:left}
   .an-th .an-caret{font-size:14px;color:#2E6A74}
-  .an-tt{font-size:14px;font-weight:900;letter-spacing:.04em}
+  .an-tt{font-size:14px;font-weight:700;letter-spacing:.04em}
   .an-td{font-size:12px;font-weight:400;color:#2E6A74}
   .an-tc{margin-left:auto;font-size:15px;font-weight:600}
-  .an-tc small{font-size:inherit;color:#5E8789}
+  .an-tc small{font-size:inherit;color:#3F6E70}
   .an-tc.is-pop{animation:aw-pop .4s ease-out}
   .an-tbody{display:flex;flex-direction:column;gap:10px}
+  .an-today :is(.an-lbl,.an-fs legend){color:#2E6A74}
   .an-tbar{height:3px;border-radius:3px;background:#D6E8E6;overflow:hidden}
   .an-tbar i{display:block;height:100%;width:0;background:#2E6A74;border-radius:3px;transition:width .5s cubic-bezier(.3,1.3,.5,1)}
-  .an-tin{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.7);border:1px solid #CFE3E1;color:#2E6A74}
+  /* 入力欄が枠いっぱいに広がるので、どこを押しても入力できる（＋は飾り） */
+  .an-tin{position:relative;display:flex;align-items:center;border-radius:11px;background:rgba(255,255,255,.7);border:1px solid #6F8285;color:#2E6A74}
   .an-tin:focus-within{border-color:#2E6A74}
-  .an-tin input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:14px;color:#1B2A2D;height:26px;font-family:inherit}
+  .an-tin svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none}
+  .an-tin input{flex:1;min-width:0;min-height:42px;padding:6px 10px 6px 34px;border:none;border-radius:inherit;background:transparent;font-size:14px;color:#1B2A2D;font-family:inherit}
   .an-tasks{list-style:none;display:flex;flex-direction:column}
   .an-task{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px dashed #D3E5E3}
   .an-task.is-in{animation:aw-in .35s ease-out}
-  .an-chk{width:22px;height:22px;flex:none;border-radius:7px;border:1.5px solid #A9C6C5;background:#fff;color:#EAF4F3;display:flex;align-items:center;justify-content:center;padding:0;transition:background-color .2s,border-color .2s}
+  .an-chk{width:24px;height:24px;flex:none;border-radius:7px;border:1.5px solid #5E8789;background:#fff;color:#EAF4F3;display:flex;align-items:center;justify-content:center;padding:0;transition:background-color .2s,border-color .2s}
   .an-chk svg{opacity:0;transition:opacity .2s}
   .an-chk[aria-pressed="true"]{background:#2E6A74;border-color:#2E6A74}
   .an-chk[aria-pressed="true"] svg{opacity:1}
   .an-chk.is-pop{animation:aw-pop .35s ease-out}
   .an-tx{position:relative;flex:1;min-width:0;font-size:14px;line-height:1.5;color:#1B2A2D;transition:color .3s;overflow-wrap:anywhere}
   .an-tx i{position:absolute;left:0;top:52%;height:1.5px;width:0;background:#93A1A4;transition:width .35s ease-out;border-radius:2px}
-  .an-task.is-done .an-tx{color:#7D8C8F}
+  .an-task.is-done .an-tx{color:#5A6B6E}
   .an-task.is-done .an-tx i{width:100%}
-  .an-tag{flex:none;font-size:10.5px;font-weight:700;color:#2E6A74;background:#D9ECEA;padding:2px 6px;border-radius:5px}
-  .an-x{flex:none;width:26px;height:26px;color:#2E6A74!important;opacity:.55;border-radius:6px;display:flex;align-items:center;justify-content:center}
-  .an-x:hover,.an-x:focus-visible{opacity:1;background:rgba(46,106,116,.12)}
+  .an-tag{flex:none;font-size:12px;font-weight:700;color:#2E6A74;background:#D9ECEA;padding:2px 6px;border-radius:5px}
+  .an-x{flex:none;width:26px;height:26px;color:#3F6E70!important;border-radius:6px;display:flex;align-items:center;justify-content:center}
+  .an-x:hover,.an-x:focus-visible{background:rgba(46,106,116,.12)}
   .an-tw{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
   .an-tw .an-tx{flex:none;max-width:100%}
   .an-tw .an-tx:has(.an-edit){width:100%}
-  .an-tg{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700;line-height:1.4;color:#2E6A74}
-  .an-mv{flex:none;height:28px;padding:0 9px;border-radius:7px;border:1px solid #A9C6C5;background:#fff;color:#2E6A74!important;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .an-tg{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;line-height:1.4;color:#2E6A74}
+  .an-mv{flex:none;min-height:28px;padding:4px 9px;border-radius:7px;border:1px solid #A9C6C5;background:#fff;color:#2E6A74!important;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
   .an-mv:hover{border-color:#2E6A74}
   /* 案件を選ぶ */
-  .an-gpick{display:flex;flex-wrap:wrap;gap:6px}
-  .an-gpick .an-chip{height:28px;padding:0 10px;font-size:12px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .an-tag-in{width:9em;height:28px;background:#fff}
-  .an-tag-in::placeholder,.an-gin::placeholder{color:#617275}
+  .an-gpick .an-chip{min-height:28px;padding:4px 10px;font-size:12px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-tag-in{width:9em;min-height:28px;background:#fff}
   /* あとで（案件ごと） */
   .an-ltr{border-top:1px solid #CFE3E1;padding-top:6px;display:flex;flex-direction:column}
   .an-ltr-btn{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;text-align:left}
@@ -565,35 +599,37 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-gn{font-size:12px;color:#2E6A74;font-variant-numeric:tabular-nums}
   .an-gadd{flex:none;margin-left:auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:7px;color:#2E6A74!important}
   .an-gadd:hover,.an-gadd[aria-expanded="true"]{background:rgba(46,106,116,.12)}
-  .an-gin{width:100%;height:36px;margin-top:8px;padding:0 10px;border:1px solid #A9C6C5;border-radius:9px;background:#fff;color:#1B2A2D;font-size:14px;font-family:inherit}
+  .an-gf{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .an-gin{width:100%;min-height:36px;padding:4px 10px;border:1px solid #6F8285;border-radius:9px;background:#fff;color:#1B2A2D;font-size:14px;font-family:inherit}
   .an-grp .an-task:last-child{border-bottom:0}
-  .an-alldone{display:flex;align-items:center;gap:10px;padding:10px 4px 2px;font-size:13.5px;font-weight:700;color:#1F3A3D;animation:aw-in .4s ease-out}
-  .an-alldone .an-sumi{width:30px;height:30px;border-width:2px;font-size:12px;animation:aw-pop .45s ease-out}
-  .an-notasks{margin:4px 2px;font-size:13px;line-height:1.7;color:#3F6E70}
-  .an-tnote{font-size:11px;color:#2E6A74;padding:2px 2px 0}
+  .an-alldone{display:flex;align-items:center;gap:10px;padding:10px 4px 2px;font-size:14px;font-weight:700;color:#1F3A3D;animation:aw-in .4s ease-out}
+  .an-alldone .an-sumi{min-width:30px;min-height:30px;border-width:2px;font-size:14px;animation:aw-pop .45s ease-out}
+  .an-notasks{margin:4px 2px;font-size:14px;line-height:1.7;color:#3F6E70}
+  .an-tnote{font-size:13px;line-height:1.7;color:#2E6A74;padding:2px 2px 0}
 
   /* 書き出し・フッター・トースト */
   .an-out{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 8px}
-  .an-ghost{padding:6px 8px;display:flex;align-items:center;gap:6px;color:#617275!important;font-size:12px;font-weight:700;border-radius:8px}
+  .an-ghost{min-height:30px;padding:6px 8px;display:flex;align-items:center;gap:6px;color:#617275!important;font-size:12px;font-weight:700;line-height:1.3;border-radius:8px}
   .an-ghost:hover{color:#1B2A2D!important;background:rgba(127,127,127,.1)}
-  .an-ft{padding:10px 20px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:11px;color:#617275;max-width:1080px;width:100%;margin:0 auto}
+  .an-ft{padding:10px 20px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;color:#617275;max-width:1080px;width:100%;margin:0 auto}
   .an-ft a{color:#4E5E61;text-decoration:none}
   .an-ft a:hover{color:#1B2A2D;text-decoration:underline}
   .an-pw{display:none}
-  .an-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:12px;background:#1B2A2D;color:#F4F7F7;font-size:13px;box-shadow:0 12px 30px -12px rgba(0,0,0,.45);animation:aw-toast .25s ease-out;width:max-content;max-width:min(480px,calc(100vw - 32px))}
-  /* 長い文は2行まで折り返す（狭いスマホで「…」と切れないように） */
-  .an-toast span{line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-  .an-toast button{flex:none;white-space:nowrap}
-  .an-toast button{color:#FFB085!important;font-size:13px;font-weight:700;padding:2px 4px}
+  /* 浮いて出るので、トーストだけは影を付ける。長い文も切らずに折り返す */
+  .an-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:12px;background:#1B2A2D;color:#F4F7F7;font-size:14px;box-shadow:0 12px 30px -12px rgba(0,0,0,.45);animation:aw-toast .25s ease-out;width:max-content;max-width:min(480px,calc(100vw - 32px))}
+  .an-toast span{flex:1;min-width:0;line-height:1.5;padding:4px 0}
+  .an-toast button{flex:none;white-space:nowrap;min-height:32px;padding:4px 8px;border-radius:8px;color:#FFB085!important;font-size:14px;font-weight:700;line-height:1.3}
+  .an-toast button:hover{background:rgba(255,255,255,.1)}
+  .an-toast .an-tclose{min-width:32px;padding:0;display:flex;align-items:center;justify-content:center;color:#F4F7F7!important}
 
   /* ミニ（常駐用） */
   .an-mini{flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:4px;max-width:420px;width:100%;margin:0 auto}
   .an-mlist{list-style:none;display:flex;flex-direction:column;gap:4px}
   .an-mlist li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--bd);color:var(--ink);transition:background-color .8s,border-color .8s}
   .an-mlist .an-mt{flex:1;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .an-mwho{flex:none;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700;color:var(--sub)}
+  .an-mwho{flex:none;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;color:var(--sub)}
   .an-mshort{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--num);white-space:nowrap}
-  .an-mfil{font-size:11px;font-weight:700;color:#4E5E61;padding:0 2px}
+  .an-mfil{font-size:12px;font-weight:700;color:#4E5E61;padding:0 2px}
   .an-mempty{padding:12px;border:1px dashed #CFDADC;border-radius:12px;font-size:13px;color:#617275}
   .an-mtoday{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:#EAF4F3;border:1px solid #CFE3E1;font-size:12px}
   .an-mtoday b{white-space:nowrap}
@@ -601,7 +637,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an.is-mini .an-hd{padding:7px 10px}
   .an.is-mini .an-nwrap,.an.is-mini .an-main{display:none}
   /* ミニのフッターは、デザインどおり右下の「Powered by」だけ（幅が狭くても1行に収まるように） */
-  .an.is-mini .an-ft{padding:2px 12px 8px;justify-content:flex-end;font-size:10px}
+  .an.is-mini .an-ft{padding:2px 12px 8px;justify-content:flex-end;font-size:12px}
   .an.is-mini #an-store{display:none}
 
   /* スマホ（アプリの実際の幅で切り替える） */
@@ -618,25 +654,28 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
     .an-hd:has(.is-place:not([hidden])) .an-brand{margin-right:auto}
     .an-hd:has(.is-place:not([hidden])) .an-hlbl{display:none}
   }
-  /* 320px の端末：ボタンのアイコンを外して、1行に収める */
+  /* 320px の端末：ボタンのアイコンを外して、1行に収める。いちばん大きい数字も少し小さくして「5時間 20分」を1行に */
   @container an (max-width:340px){
     .an-hd{padding:12px 10px;gap:6px}
     .an-hbtn.is-place svg{display:none}
     .an-brand{font-size:14px;gap:6px}
-    .an-hbtn{padding:0 8px}
+    .an-hbtn{padding:4px 8px}
+    .is-featured .an-n{font-size:48px}
   }
-  /* タッチ操作では押せる大きさを確保。入力欄は 16px（iOS で拡大されないように） */
+  /* タッチ操作では押せる大きさを確保（主なボタンは 44px）。入力欄は 16px（iOS で拡大されないように）
+     .an :is() にして、上の「.an-filter .an-chip」などより後ろで効かせる */
   @media (pointer:coarse){
-    .an-act,.an-hbtn,.an-chip,.an-pick,.an-ghost{min-height:40px}
-    .an-file{min-height:44px}
+    .an :is(.an-act,.an-chip,.an-pick,.an-ghost,.an-fxb,.an-later,.an-link,.an-dtoggle,.an-dlist button,.an-samples button){min-height:40px}
+    .an :is(.an-hbtn,.an-btn,.an-file,.an-th button,.an-toast button,.an-mv,.an-gin,.an-ltr-btn,.an-gpick .an-chip,.an-tag-in){min-height:44px}
     .an-act.is-del{width:40px}
     .an-x{width:36px;height:36px}
     .an-chk{position:relative}
     .an-chk::after{content:"";position:absolute;inset:-10px}
-    .an-mv,.an-gin,.an-ltr-btn,.an-gpick .an-chip,.an-tag-in{min-height:44px}
     .an-gadd{width:44px;height:44px}
     .an-tin input,.an-pick,.an-bta,.an-edit,.an-gin{font-size:16px}
     .an-ren svg{opacity:.55}
+    /* 期限の日時（行の中の小さな文字のボタン）は、見た目を変えずに押せる範囲だけ上下に広げる */
+    .an-ren.an-date{padding:6px 0;margin-block:-6px}
   }
 
   /* アプリとして開いたとき：サイトの枠を隠して、ツールだけを画面いっぱいに */

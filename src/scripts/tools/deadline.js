@@ -23,7 +23,7 @@ function init() {
     backup: $("#an-backup"), backupT: $("#an-backup-t"), backupNo: $("#an-backup-no"), backupYes: $("#an-backup-yes"),
     place: $("#an-place"), placeT: $("#an-place-t"), placeNo: $("#an-place-no"), placeYes: $("#an-place-yes"),
     composer: $("#an-composer"), cmodeT: $("#an-cmode-t"), mode: $("#an-mode"), one: $("#an-one"), bulk: $("#an-bulk"),
-    title: $("#an-title"), who: $("#an-who"), wchips: $("#an-wchips"), filter: $("#an-filter"), fempty: $("#an-fempty"), dchips: $("#an-dchips"), date: $("#an-date"), tchips: $("#an-tchips"), time: $("#an-time"),
+    title: $("#an-title"), titleErr: $("#an-title-err"), dateErr: $("#an-date-err"), who: $("#an-who"), wchips: $("#an-wchips"), filter: $("#an-filter"), fempty: $("#an-fempty"), dchips: $("#an-dchips"), date: $("#an-date"), tchips: $("#an-tchips"), time: $("#an-time"),
     kj: $("#an-kj"), eg: $("#an-eg"), bulkIn: $("#an-bulk-in"), file: $("#an-file"), fname: $("#an-fname"), bres: $("#an-bres"), preview: $("#an-preview"), prevL: $("#an-prev-l"), cancel: $("#an-cancel"), submit: $("#an-submit"),
     cards: $("#an-cards"), empty: $("#an-empty"), first: $("#an-first"),
     done: $("#an-done"), week: $("#an-week"), weekT: $("#an-week-t"), weekS: $("#an-week-s"), dtoggle: $("#an-dtoggle"), dn: $("#an-dn"), dlist: $("#an-dlist"),
@@ -31,7 +31,7 @@ function init() {
     task: $("#an-task"), tasks: $("#an-tasks"), alldone: $("#an-alldone"), notasks: $("#an-notasks"),
     tag: $("#an-tag"), gchips: $("#an-gchips"), split: $("#an-split"), splitT: $("#an-split-t"), splitNo: $("#an-split-no"), splitYes: $("#an-split-yes"),
     later2: $("#an-ltr"), laterBtn: $("#an-ltr-btn"), laterN: $("#an-ltr-n"), laterBody: $("#an-ltr-body"),
-    tsv: $("#an-tsv"), csv: $("#an-csv"), store: $("#an-store"), toast: $("#an-toast"), toastT: $("#an-toast-t"), undo: $("#an-undo"),
+    tsv: $("#an-tsv"), csv: $("#an-csv"), store: $("#an-store"), toast: $("#an-toast"), toastT: $("#an-toast-t"), undo: $("#an-undo"), tclose: $("#an-tclose"),
   };
   const motion = !reduceMotion();
   const standalone = () => window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -59,6 +59,8 @@ function init() {
     }
   }
   function persist() {
+    // 「元に戻す」を出したあとに、ほかの変更が入ったら下げる（戻すと、その変更まで消えてしまうので）
+    if (undoAt && (data.tasks !== undoAt.tasks || data.deadlines !== undoAt.deadlines)) hideToast();
     if (!canStore) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ version: VERSION, tasks: data.tasks, deadlines: data.deadlines, ui: data.ui })); }
     catch (e) { canStore = false; renderStoreNote(); }
@@ -134,20 +136,51 @@ function init() {
   }
   let focusAfter = false; // フォーカスしていた行が消えたら、近くのボタンへ移す
 
-  /* ---------- トースト（削除は確認なし。5秒「元に戻す」） ---------- */
-  let toastTimer, undoSnap = null;
-  function toast(msg, undo) {
+  /* ---------- トースト（削除は確認なし。かわりに「元に戻す」） ----------
+     ・お知らせだけのもの：8秒で消える（マウスが乗っている・フォーカスが中にあるあいだは待つ）
+     ・「元に戻す」付き：時間では消さない（キーボードや読み上げでも、急がずにたどり着けるように）。
+       「元に戻す」・閉じる（Esc）・ミニにしたとき・ほかの変更をしたとき（persist）に消える
+     ・画面の下に固定で出るので、出ているあいだはスクロールの余白（scroll-padding-bottom）をとり、
+       フォーカスした要素がトーストの裏に隠れないようにする
+     ・読み上げは、いつも画面にある an-live で行う（隠れていた欄に入れた文字は、読まれないことがあるため） */
+  let toastTimer = 0, undoSnap = null, undoAt = null, toastBack = null, toastFrom = null;
+  const say = (msg) => { el.live.textContent = ""; setTimeout(() => { el.live.textContent = msg; }, 60); }; // 同じ文でも読み上げ直す
+  const shown = (n) => !!n && n.isConnected && !n.disabled && n.getClientRects().length > 0;
+  function hideToast() {
     clearTimeout(toastTimer);
+    el.toast.hidden = true;
+    undoSnap = undoAt = toastBack = toastFrom = null;
+    document.documentElement.style.removeProperty("scroll-padding-bottom");
+  }
+  function waitToast(ms = 8000) {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.toast.matches(":hover, :focus-within") ? waitToast(1500) : hideToast()), ms);
+  }
+  // undo：戻すときの内容（snap）。back：戻したあとにフォーカスを置く場所（関数）
+  function toast(msg, undo, back) {
+    const active = document.activeElement;
+    toastFrom = root.contains(active) && !el.toast.contains(active) ? active : toastFrom;
     undoSnap = undo || null;
+    undoAt = undo ? { tasks: data.tasks, deadlines: data.deadlines } : null;
+    toastBack = back || null;
     el.toastT.textContent = msg;
     el.undo.hidden = !undo;
     el.toast.hidden = false;
-    toastTimer = setTimeout(() => { el.toast.hidden = true; undoSnap = null; }, 5000);
+    say(msg);
+    document.documentElement.style.scrollPaddingBottom = `${el.toast.offsetHeight + 28}px`;
+    if (undo) clearTimeout(toastTimer); else waitToast();
   }
-  el.undo.addEventListener("click", () => {
-    if (undoSnap) { data.tasks = undoSnap.tasks; data.deadlines = undoSnap.deadlines; persist(); renderAll(); }
-    undoSnap = null; el.toast.hidden = true;
-  });
+  // 閉じたあとのフォーカス（トーストの中にあったときだけ）：戻したものがあればそこ、なければトーストを出す前の場所、なければ「締切を追加」
+  function closeToast(restore) {
+    const snap = restore ? undoSnap : null, back = toastBack, from = toastFrom;
+    const had = el.toast.contains(document.activeElement);
+    hideToast();
+    if (snap) { data.tasks = snap.tasks; data.deadlines = snap.deadlines; persist(); renderAll(); say("元に戻しました"); }
+    if (had) [snap && back?.(), from, el.open].find(shown)?.focus();
+  }
+  el.undo.addEventListener("click", () => closeToast(true));
+  el.tclose.addEventListener("click", () => closeToast(false));
+  el.toast.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); closeToast(false); } });
 
   /* ---------- 締切のカード ---------- */
   const cardEls = new Map();
@@ -172,7 +205,8 @@ function init() {
       const t = n._t = d.title;
       q("title").textContent = t;
       n.querySelector('[data-a="done"]').setAttribute("aria-label", `「${t}」を完了にする`);
-      n.querySelector('[data-a="fx"]').setAttribute("aria-label", `「${t}」の残り日数をExcel・スプレッドシートで計算する関数を表示`);
+      // 見えている文字（Excelで計算）を先頭に入れる（音声操作で「Excelで計算」と言っても押せるように）
+      n.querySelector('[data-a="fx"]').setAttribute("aria-label", `Excelで計算（「${t}」の残り日数を出す関数を表示）`);
       n.querySelector('[data-a="del"]').setAttribute("aria-label", `「${t}」を削除する`);
     }
     if (n.dataset.st !== v.st) {
@@ -245,7 +279,7 @@ function init() {
     if (a === "del") {
       const prev = snap(); const d = data.deadlines.find((x) => x.id === id);
       data.deadlines = data.deadlines.filter((x) => x.id !== id);
-      persist(); renderAll(); toast(`「${d?.title ?? ""}」を削除しました`, prev);
+      persist(); renderAll(); toast(`「${d?.title ?? ""}」を削除しました`, prev, () => cardEls.get(id)?.querySelector('[data-a="del"]'));
     }
   });
 
@@ -353,7 +387,7 @@ function init() {
     data.deadlines = data.deadlines.map((d) => (d.id === b.dataset.id ? { ...d, done: false, doneAt: 0 } : d));
     persist(); renderAll();
   });
-  el.clearSamples.addEventListener("click", () => { const prev = dropSamples(); if (prev) { persist(); renderAll(); toast("サンプルを片づけました", prev); } });
+  el.clearSamples.addEventListener("click", () => { const prev = dropSamples(); if (prev) { persist(); renderAll(); toast("サンプルを片づけました", prev, () => el.clearSamples); } });
 
   /* ---------- 誰の締切を見るか（すべて／自分／人ごと） ----------
      絞り込むと、カード・お知らせ・ミニ・タブ名がその人の締切だけで数える。人の締切が1件もなければ出さない */
@@ -410,6 +444,7 @@ function init() {
     renderWho();
     if (el.date.value !== ui.dDate) el.date.value = ui.dDate;
     if (el.time.value !== ui.dTime) el.time.value = ui.dTime;
+    if (!el.dateErr.hidden && dueAt(ui.dDate, ui.dTime)) fieldErr(el.date, el.dateErr, ""); // 日付を選び直したら、誤りの表示を消す
     renderPreview();
   }
   // 「誰の締切」：入れたことのある名前をボタンで出す（空欄なら自分）
@@ -421,27 +456,38 @@ function init() {
     for (const c of el.wchips.children) c.setAttribute("aria-pressed", String(c.dataset.v === v));
   }
   let fileNote = ""; // CSV ファイルを読めなかったときのお知らせ（貼り付けの確認の欄に出す）
+  let bulkNote = ""; // 何も貼らずに「追加する」を押したときのお知らせ（同じ欄に出す）
+  let bresSig = "";
+  /* 貼り付けの確認（an-bres は aria-live）：中身が変わったときだけ作り直す。
+     毎秒の tick からは呼ばない（同じ文を何度も読み上げない・大きな貼り付けを毎秒読み直さない） */
+  function renderBres(r) {
+    const sig = JSON.stringify([fileNote, bulkNote, r.ok.length, r.ok.filter((x) => x.done).length, r.dup, r.ok.slice(0, 3).map((x) => [x.title, x.dueDate, x.who]), r.bad.slice(0, 4).map((b) => b.line)]);
+    if (sig === bresSig) return;
+    bresSig = sig;
+    el.bres.replaceChildren();
+    if (fileNote) el.bres.append(h("span", "is-bad", fileNote + " "));
+    if (bulkNote && !r.ok.length && !r.bad.length && !r.dup) el.bres.append(h("span", "is-bad", bulkNote));
+    if (r.dup && !r.ok.length) el.bres.append(h("b", null, `${r.dup}件とも、すでに入っています。`));
+    if (r.ok.length) {
+      const nDone = r.ok.filter((x) => x.done).length;
+      el.bres.append(h("b", null, `${r.ok.length}件を追加できます。`), nDone ? `うち${nDone}件は完了として入れます。` : "", r.dup ? `すでに入っている${r.dup}件は飛ばします。` : "");
+      // どう読み取ったか（名前・期限・担当）を先頭の3件だけ見せる。担当の列がずれていたら、ここで気づける
+      const ul = h("ul", "an-bprev");
+      ul.append(...r.ok.slice(0, 3).map((x) => {
+        const li = h("li"); li.append(h("span", "an-bpt", x.title), h("span", null, md(x.dueDate) + (isEndOfDay(x.dueDate) ? "" : " " + hm(x.dueDate))));
+        if (x.who) li.append(h("span", "an-who", x.who));
+        return li;
+      }));
+      el.bres.append(ul);
+    }
+    if (r.bad.length) el.bres.append(h("span", "is-bad", ` ${r.bad.slice(0, 3).map((b) => b.line + "行目").join("・")}${r.bad.length > 3 ? "ほか" : ""}は読み取れないため、追加されません。タスク名と期限（例：10月10日）を1行に並べてください。`));
+  }
   function renderPreview(now = Date.now()) {
     if (!ui.composer) return;
     let text, cls = "", ok;
     if (ui.mode === "bulk") {
       const r = bulkItems(now);
-      el.bres.replaceChildren();
-      if (fileNote) el.bres.append(h("span", "is-bad", fileNote + " "));
-      if (r.dup && !r.ok.length) el.bres.append(h("b", null, `${r.dup}件とも、すでに入っています。`));
-      if (r.ok.length) {
-        const nDone = r.ok.filter((x) => x.done).length;
-        el.bres.append(h("b", null, `${r.ok.length}件を追加できます。`), nDone ? `うち${nDone}件は完了として入れます。` : "", r.dup ? `すでに入っている${r.dup}件は飛ばします。` : "");
-        // どう読み取ったか（名前・期限・担当）を先頭の3件だけ見せる。担当の列がずれていたら、ここで気づける
-        const ul = h("ul", "an-bprev");
-        ul.append(...r.ok.slice(0, 3).map((x) => {
-          const li = h("li"); li.append(h("span", "an-bpt", x.title), h("span", null, md(x.dueDate) + (isEndOfDay(x.dueDate) ? "" : " " + hm(x.dueDate))));
-          if (x.who) li.append(h("span", "an-who", x.who));
-          return li;
-        }));
-        el.bres.append(ul);
-      }
-      if (r.bad.length) el.bres.append(h("span", "is-bad", ` ${r.bad.slice(0, 3).map((b) => b.line + "行目").join("・")}${r.bad.length > 3 ? "ほか" : ""}は読み取れないため、追加されません。タスク名と期限（例：10月10日）を1行に並べてください。`));
+      renderBres(r);
       text = r.ok.length ? `${r.ok.length}件` : r.dup ? "追加するものはありません" : "貼り付けてください"; cls = r.ok.length ? "" : "is-mute"; ok = r.ok.length > 0;
     } else {
       const due = dueAt(ui.dDate, ui.dTime);
@@ -452,8 +498,19 @@ function init() {
       // 1か月以上先なら、メールで知らせる「きじかん」を1行だけ案内（きじかんが扱える1年先まで）
       el.kj.hidden = !(due && due - now >= 30 * DAY && due - now <= 365 * DAY);
     }
-    setText(el.preview, text); el.preview.className = cls;
-    el.submit.setAttribute("aria-disabled", String(!ok));
+    setText(el.preview, text);
+    if (el.preview.className !== cls) el.preview.className = cls;
+    if (el.submit.getAttribute("aria-disabled") !== String(!ok)) el.submit.setAttribute("aria-disabled", String(!ok));
+  }
+  /* 入力の誤り：欄の下に文字で出し、aria-invalid と aria-describedby で欄と結ぶ（揺らすだけにしない）。
+     欄にフォーカスしたまま Enter を押したときは、フォーカスが動かず読み上げられないので an-live で知らせる */
+  function fieldErr(inp, box, msg) {
+    setText(box, msg); box.hidden = !msg;
+    if (msg) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid");
+  }
+  function showErr(inp, box, msg) {
+    fieldErr(inp, box, msg);
+    if (document.activeElement === inp) say(msg); else inp.focus();
   }
   // 引数に締切の id を渡すと「締切を直す」：同じ入力欄に、その締切の名前と期限を入れて開く
   function openComposer(editId) {
@@ -461,7 +518,8 @@ function init() {
     const d = typeof editId === "string" ? data.deadlines.find((x) => x.id === editId && !x.done) : null;
     ui.composer = true; ui.mode = "one"; ui.edit = d ? d.id : null;
     ui.dDate = d ? ymd(d.dueDate) : ymd(sod(Date.now()) + DAY + 2 * HOUR); ui.dTime = d ? hm(d.dueDate) : "23:59";
-    el.title.value = d ? d.title : ""; el.title.removeAttribute("aria-invalid"); el.bulkIn.value = ""; el.fname.textContent = ""; fileNote = "";
+    el.title.value = d ? d.title : ""; el.bulkIn.value = ""; el.fname.textContent = ""; fileNote = bulkNote = "";
+    fieldErr(el.title, el.titleErr, ""); fieldErr(el.date, el.dateErr, "");
     el.who.value = d ? d.who : data.ui.who || ""; // 新しく足すときは、いま見ている人の締切として
     renderComposer(); renderDeadlines();
     el.title.focus({ preventScroll: true });
@@ -503,18 +561,23 @@ function init() {
     else if (prev) toast("サンプルを片づけました", prev);
     el.open.focus();
   }
+  const BULK_EMPTY = "貼り付けた締切がありません。1行に1件ずつ、タスク名と期限を並べて貼り付けてください。";
   const snapWithout = (made) => { const ids = new Set(made.map((m) => m.id)); return { tasks: [...data.tasks], deadlines: data.deadlines.filter((d) => !ids.has(d.id)) }; };
   function submit() {
     if (ui.mode === "bulk") {
       const r = bulkItems(Date.now());
-      if (!r.ok.length) { el.bulkIn.focus(); return; }
+      if (!r.ok.length) {
+        // 読めない行・重複は確認の欄に出ている。何も貼っていないときだけ、ここで文字を足す（欄は aria-describedby で確認の欄と結んである）
+        if (!el.bulkIn.value.trim()) { bulkNote = BULK_EMPTY; renderPreview(); }
+        el.bulkIn.focus(); return;
+      }
       return addDeadlines(r.ok);
     }
     const title = el.title.value.trim().slice(0, 120);
     const due = dueAt(ui.dDate, ui.dTime);
     const who = el.who.value.trim().slice(0, MAX_WHO);
-    if (!title) { el.title.setAttribute("aria-invalid", "true"); replay(el.title, "is-nudge"); el.title.focus(); return; }
-    if (!due) { el.date.focus(); return; }
+    if (!title) { replay(el.title, "is-nudge"); showErr(el.title, el.titleErr, "締切の名前を入れてください（例：サイト公開）。"); return; }
+    if (!due) { showErr(el.date, el.dateErr, "日付を選んでください。上のボタンか、日付の欄で選べます。"); return; }
     if (ui.edit) return saveEdit(title, due, who);
     addDeadlines([{ title, dueDate: due, who }]);
   }
@@ -522,7 +585,7 @@ function init() {
   el.first.addEventListener("click", () => openComposer());
   el.cancel.addEventListener("click", closeComposer);
   el.submit.addEventListener("click", submit);
-  el.title.addEventListener("input", () => { el.title.removeAttribute("aria-invalid"); renderPreview(); });
+  el.title.addEventListener("input", () => { if (el.title.value.trim()) fieldErr(el.title, el.titleErr, ""); renderPreview(); });
   el.composer.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.preventDefault(); closeComposer(); }
     if (e.key === "Enter" && !e.isComposing && (e.target === el.title || e.target === el.who)) { e.preventDefault(); submit(); }
@@ -534,7 +597,9 @@ function init() {
   el.tchips.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { ui.dTime = b.dataset.v; renderComposer(); } });
   el.date.addEventListener("change", () => { ui.dDate = el.date.value; renderComposer(); });
   el.time.addEventListener("change", () => { ui.dTime = el.time.value || "23:59"; renderComposer(); });
-  el.bulkIn.addEventListener("input", () => { fileNote = ""; renderPreview(); });
+  // 打っているあいだは少し待ってから読み直す（1文字ごとに確認の欄を読み上げないように）
+  let bulkTimer = 0;
+  el.bulkIn.addEventListener("input", () => { fileNote = bulkNote = ""; clearTimeout(bulkTimer); bulkTimer = setTimeout(() => renderPreview(), 300); });
 
   /* ---------- CSV ファイルを読み込む（選ぶ・貼り付け欄にドロップ）----------
      中身は貼り付け欄に入れて、貼り付けと同じ確認（何件・どう読んだか）を通す。ファイルはどこにも送らない */
@@ -547,7 +612,7 @@ function init() {
   }
   async function readFile(f) {
     if (!f) return;
-    fileNote = "";
+    fileNote = bulkNote = "";
     if (/\.(xlsx?|numbers)$/i.test(f.name)) fileNote = "Excel・Numbers のファイルはそのまま読めません。表をコピーして貼り付けるか、「CSV UTF-8」の形式で保存し直してから選んでください。";
     else if (f.size > MAX_FILE) fileNote = "ファイルが大きすぎます（1MBまで）。必要な行だけをコピーして貼り付けてください。";
     else {
@@ -568,7 +633,7 @@ function init() {
   });
   el.mode.addEventListener("click", () => setMode(ui.mode === "bulk" ? "one" : "bulk"));
   function setMode(mode) {
-    ui.mode = mode;
+    ui.mode = mode; bulkNote = "";
     if (ui.mode === "bulk") {
       const y = new Date().getFullYear(), m = new Date().getMonth() + 1, d2 = (n) => `${y}-${pad2(m)}-${pad2(n)}`;
       el.eg.textContent = `サイト公開\t${d2(28)}\t田中\n原稿確認\t${d2(20)} 18:00\n見積提出, 10月31日`;
@@ -612,23 +677,26 @@ function init() {
     mv.hidden = t.completed;
     li.querySelector(".an-tag").hidden = !t.sample;
   }
+  let ginN = 0; // 案件ごとの入力欄の id（ラベルと結ぶため）
   function makeGroup({ g }) {
-    const n = h("section", "an-grp");
-    n.innerHTML = `<div class="an-gh"><h3><button type="button" class="an-ren" data-a="gren" title="押すと案件の名前を変えられます"><span class="an-gt"></span>${ICON.pen}<span class="sr-only">（案件の名前を変える）</span></button></h3><span class="an-gn"></span><button type="button" class="an-gadd" data-a="gadd"><svg width="12" height="12" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M5.5 1.5v8M1.5 5.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><input class="an-gin" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" hidden /><ul class="an-tasks"></ul>`;
+    const n = h("section", "an-grp"), id = `an-gin-${++ginN}`;
+    // 入力欄には見えるラベルを付ける（placeholder は書き始めると消えるので）
+    n.innerHTML = `<div class="an-gh"><h3><button type="button" class="an-ren" data-a="gren" title="押すと案件の名前を変えられます"><span class="an-gt"></span>${ICON.pen}<span class="sr-only">（案件の名前を変える）</span></button></h3><span class="an-gn"></span><button type="button" class="an-gadd" data-a="gadd"><svg width="12" height="12" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M5.5 1.5v8M1.5 5.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><div class="an-gf" hidden><label class="an-lbl" for="${id}">やることを足す（Enter で追加）</label><input class="an-gin" id="${id}" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" /></div><ul class="an-tasks"></ul>`;
     n._els = new Map();
     n.dataset.tag = g.tag;
     n.querySelector(".an-gt").textContent = g.tag || "案件なし";
     n.querySelector(".an-ren").disabled = !g.tag;
     n.querySelector(".an-gadd").setAttribute("aria-label", `${g.tag ? `「${g.tag}」` : "案件なし"}のやることを足す`);
     const inp = n.querySelector(".an-gin");
-    inp.placeholder = "やることを書いて Enter";
-    inp.setAttribute("aria-label", `${g.tag ? `「${g.tag}」` : "案件なし"}のやること（Enterで「あとで」に追加）`);
+    inp.placeholder = "例：見積書を送る";
+    // 読み上げの名前は、見えるラベルの文字をそのまま含める（どの案件に足すかを前に付ける）
+    inp.setAttribute("aria-label", `${g.tag ? `「${g.tag}」` : "案件なし"}に、やることを足す（Enter で追加）`);
     return n;
   }
   function updateGroup(n, { g, now }) {
     setText(n.querySelector(".an-gn"), String(g.items.filter((t) => !t.completed).length));
     const open = ui.addTo === g.tag;
-    n.querySelector(".an-gin").hidden = !open;
+    n.querySelector(".an-gf").hidden = !open;
     n.querySelector(".an-gadd").setAttribute("aria-expanded", String(open));
     sync(n.querySelector(".an-tasks"), g.items.map((t) => ({ id: t.id, t, today: false, now })), n._els, makeTask, updateTask);
   }
@@ -764,7 +832,7 @@ function init() {
     } else if (a === "x") {
       const prev = snap();
       data.tasks = data.tasks.filter((x) => x.id !== id);
-      persist(); renderAll(); toast(`「${t.text}」を削除しました`, prev);
+      persist(); renderAll(); toast(`「${t.text}」を削除しました`, prev, () => root.querySelector(`.an-task[data-id="${CSS.escape(id)}"] .an-x`));
     }
   }
   el.tasks.addEventListener("click", onTask);
@@ -807,6 +875,7 @@ function init() {
   /* アプリとして置いたとき：ミニにするとウィンドウを計器の大きさまで縮め、戻すと元の大きさに戻す
      （大きさは data.ui.win に保存。ブラウザのタブで開いているときは、ウィンドウには触らない） */
   function setMini(on) {
+    if (on) hideToast(); // 小さな窓ではトーストが計器に重なるので、ミニにするときは下げる
     if (on && !data.ui.mini && standalone()) data.ui.win = { w: window.outerWidth, h: window.outerHeight };
     data.ui.mini = on; persist(); renderChrome();
     requestAnimationFrame(fitWindow);
@@ -831,9 +900,10 @@ function init() {
   }
 
   /* ---------- 時計と、時間の経過（タイマーは1つ） ---------- */
+  // 「:」は点滅させない（止める手段のない動きを置かない）
   function renderClock(now) {
-    const d = new Date(now), blink = motion && d.getSeconds() % 2;
-    setText(el.clock, `${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]}) ${pad2(d.getHours())}${blink ? " " : ":"}${pad2(d.getMinutes())}`);
+    const d = new Date(now);
+    setText(el.clock, `${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]}) ${pad2(d.getHours())}:${pad2(d.getMinutes())}`);
   }
   function tick() {
     const now = Date.now();
@@ -844,34 +914,29 @@ function init() {
       if (ui.composer) renderComposer();
     }
     renderDeadlines(now);
-    renderPreview(now);
+    if (ui.mode !== "bulk") renderPreview(now); // 貼り付けの確認は、貼り付け欄が変わったときだけ（毎秒は読み直さない）
   }
   function renderAll() { renderChrome(); renderDeadlines(); renderTasks(); }
 
-  /* ---------- キーボード：N＝締切を追加／T＝今日やることへ ---------- */
-  window.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.isComposing) return;
-    const tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
-    if (e.key === "n" || e.key === "N") { e.preventDefault(); openComposer(); }
-    if (e.key === "t" || e.key === "T") {
-      e.preventDefault();
-      openToday();
-    }
-  });
+  /* 1文字だけのキーボードショートカット（N・T）は置かない（音声入力やうっかり押したキーで動いてしまうため。WCAG 2.1.4）
+     すぐ開きたいときは、アプリのアイコンの右クリック（manifest の shortcuts）と、読みものの操作リンクから */
 
   /* ---------- ほかのタブで変えたとき・画面に戻ったとき ---------- */
   window.addEventListener("storage", (e) => {
     if (e.key !== STORE_KEY) return;
+    if (undoAt) hideToast(); // ほかのタブの変更のあとで「元に戻す」と、その変更が消えてしまうので下げる
     try { data = tidy(normalize(JSON.parse(e.newValue || "null"), Date.now()), Date.now()); renderAll(); } catch (x) {}
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 
   /* ---------- アプリとして置く（PWA） ----------
      Chrome・Edge はインストールの確認をそのまま出す。確認を出せないブラウザ（iPhone・iPad、Mac の Safari、
-     Android のほかのブラウザ）は、置き方を案内する。Firefox のパソコン版は置けないので、ボタンごと出さない
+     Android のほかのブラウザ、Windows の Firefox）は、置き方を案内する
+     Firefox は Windows 版の 143 以降だけ、タスクバーに置ける（Firefox 143 のリリースノート）。ほかのパソコンの Firefox は置けないので、ボタンごと出さない
      自分の締切が2件になったら一度だけ「置けます」と声をかける（バックアップの声かけと重なるときは、そちらを先に） */
+  const isFirefoxWin = /Windows/.test(ua) && Number(/Firefox\/(\d+)/.exec(ua)?.[1]) >= 143;
   const HOWTO = {
+    firefox: "アドレスバーに出るウェブアプリのボタンを押すと、タスクバーに置けます（Windows の Firefox 143 以降）。ボタンが出ないときは、Chrome か Edge で開いてください。",
     ios: "画面の共有ボタン（四角に上向きの矢印）を押して、「ホーム画面に追加」を選んでください。",
     mac: "メニューバーの「ファイル」から「Dockに追加」を選んでください。macOS 14 以降の Safari で置けます。置いたあとは、Dock からアプリのように開けます。",
     android: "ブラウザのメニュー（︙）を開いて、「ホーム画面に追加」または「アプリをインストール」を選んでください。",
@@ -881,7 +946,7 @@ function init() {
   function placeWay() {
     if (standalone()) return null;
     if (ui.bip) return "prompt";
-    return isIOS ? "ios" : isMacSafari ? "mac" : isAndroid ? "android" : isChromium ? (/Edg\//.test(ua) ? "edge" : "chrome") : null;
+    return isIOS ? "ios" : isMacSafari ? "mac" : isAndroid ? "android" : isChromium ? (/Edg\//.test(ua) ? "edge" : "chrome") : isFirefoxWin ? "firefox" : null;
   }
   function renderPlace(ownN = own().length) {
     const way = placeWay();
