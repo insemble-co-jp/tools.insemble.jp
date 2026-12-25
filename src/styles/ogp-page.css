@@ -1,28 +1,50 @@
 /* OGPチェッカー（/ogp/）だけの見た目。ogp.css は端末内ツールページと共有しているので、ここで足す・上書きする。
    ogp.css と同じく @layer の外。色・余白はトークンで書く */
 
-/* ---------- 表示トラブルの切り分け（2本の解説。太線で区切る・箱なし） ---------- */
-.ts-arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--g-md) var(--g-lg)}
+/* ---------- ページ内リンク・JS での移動の止まる位置 ----------
+   /ogp/ だけは、スクロールすると小さなURL欄（.minibar・高さ56px）が上に重なる。
+   global.css の html{scroll-padding-top} に、その高さを足す（:root で書いて、global.css の html より優先させる）。
+   761px以上は固定ヘッダー（64px）の下に、760px以下は画面のいちばん上に出る */
+:root{scroll-padding-top:calc(56px + var(--g-sm))}
+@media(min-width:761px){:root{scroll-padding-top:calc(64px + 56px + var(--g-sm))}}
+
+/* ---------- 見出しのまとまり（バッジ＋h1）。中央そろえは .hero-in と同じ ---------- */
+.tz-hero hgroup{display:flex;flex-direction:column;align-items:center}
+
+/* ---------- 入力欄の名前（<label>）。placeholder だけだと、入れ始めると何の欄か分からなくなるため ---------- */
+.f-lbl{display:block;font-size:14px;font-weight:700;line-height:1.5;color:var(--ink-2)}
+.tz-hero .checker{flex-wrap:wrap}
+.checker .f-lbl{flex-basis:100%;text-align:left;margin-bottom:-4px}
+@media(max-width:480px){.checker .f-lbl{flex-basis:auto}}
+.gloss-controls{align-items:flex-end}
+.gloss-find{flex:1;min-width:min(100%,260px);max-width:340px}
+.gloss-find .f-lbl{margin-bottom:6px}
+.gloss-find .search{min-width:0;max-width:none}
+
+/* ---------- 結果の見出し（results.js が出す h2） ---------- */
+.score-h{font-family:var(--font-display);font-weight:800;font-size:20px;line-height:1.4;color:var(--ink);margin:8px 0 3px;word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
+
+/* ---------- 表示トラブルの切り分け（1列の読みもの。太線で区切る・箱なし）
+   2列だと、本数が奇数のとき最後の1本だけが左に残り、右が大きく空くため ---------- */
+.ts-arts{display:grid;gap:var(--g-lg);max-width:var(--col-read)}
 .ts-a{border-top:3px solid var(--ink);padding-top:var(--g-sm)}
-.ts-a h3{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.5;color:var(--ink);margin-bottom:var(--g-xs);text-wrap:pretty}
-.ts-a p{font-size:16px;line-height:1.95;color:var(--ink-2);text-wrap:pretty}
+.ts-a h3{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.5;color:var(--ink);margin-bottom:var(--g-xs);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
+.ts-a p{font-size:16px;line-height:1.9;color:var(--ink-2);text-wrap:pretty}
 .ts-a p+p{margin-top:.8em}
 
 /* ---------- テーマ別の相談（読みものの途中に置く paper の帯） ---------- */
 .read-zone .corp{margin-top:0;border-bottom:1px solid var(--line)}
-.corp-t{word-break:auto-phrase;text-wrap:pretty}
-.corp-d{font-size:16px}
 .corp-a .btn{white-space:normal;text-align:center;justify-content:center;min-height:48px;line-height:1.4}
 
 /* ---------- 運営（末尾の1行。相談の箱があるので大きな誘いは出さない） ---------- */
 .op{padding-bottom:var(--g-xl)}
 .op-in{display:flex;align-items:baseline;gap:var(--g-xs);flex-wrap:wrap;border-top:1px solid var(--line);padding-top:var(--g-sm);font-size:14px;color:var(--ink-2);line-height:1.75}
-.op-k{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.08em}
+.op-k{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.08em}
 .op-name{font-family:var(--font-display);font-weight:800;font-size:16px;color:var(--ink)}
 .op-d{flex:1;min-width:min(100%,240px)}
 .op-a{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:700;color:var(--primary-ink);white-space:nowrap;text-underline-offset:3px}
 .op-a svg{transition:transform .18s}
-.op-a:hover svg{transform:translateX(3px)}
+.op-a:hover svg:not(.nt-ic){transform:translateX(3px)}
 
 /* ---------- 結果をシェア：絵文字をやめ、線のアイコンを白い丸に置く ---------- */
 .share-emoji{width:48px;height:48px;border-radius:99px;display:grid;place-items:center;flex-shrink:0;font-size:0;background:var(--surface);color:var(--primary);border:1px solid var(--primary-soft-2);filter:none}

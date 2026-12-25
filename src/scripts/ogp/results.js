@@ -10,6 +10,23 @@ import { copyBtn, onCopy } from "../copy.js";
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const httpUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 const tone = (score) => (score >= 80 ? "ok" : score >= 50 ? "warn" : "err");
+const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/* 新しいタブで開くリンクの目印（components/NewTab.astro と同じ形） */
+const NEW_TAB = `<svg class="nt-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></svg><span class="sr-only">（新しいタブで開きます）</span>`;
+
+/* 「最近チェックしたURL」とシェア用リンクには、URLの ? と # から後ろを残さない。
+   下書きのプレビュー用URL（?token=〜 など）が、ブラウザに残ったり、シェアで外に出たりしないように。
+   チェックそのものは、入れたURLのまま行う */
+export function bareUrl(url) {
+  try {
+    const u = new URL(url);
+    u.search = "";
+    u.hash = "";
+    return u.href;
+  } catch (e) {
+    return String(url || "").replace(/[?#].*$/, "");
+  }
+}
 
 /* --- スコアリング（数字と円を 0 から伸ばす） --- */
 const R = 40, C = 2 * Math.PI * R;
@@ -30,7 +47,7 @@ function scoreRing(value) {
     </svg>
     <div aria-hidden="true" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
       <span data-num style="font-family:var(--font-display);font-weight:800;font-size:31.28px;line-height:1;color:var(--ink)">0</span>
-      <span style="font-size:11px;color:var(--muted);margin-top:2px">/ 100</span>
+      <span style="font-size:12px;color:var(--muted);margin-top:2px">/ 100</span>
     </div>
   </div>`;
 }
@@ -38,6 +55,12 @@ function animateScore(root, value) {
   const ring = root.querySelector("[data-ring]");
   const num = root.querySelector("[data-num]");
   const show = (v) => { num.textContent = v; ring.setAttribute("stroke-dashoffset", C - (C * v) / 100); };
+  // 「動きを減らす」設定では、数えずに最終の点数をすぐ出す（円の伸びる transition も止める）
+  if (reduceMotion()) {
+    ring.style.transition = "none";
+    show(value);
+    return;
+  }
   const dur = 800;
   let start;
   const step = (t) => {
@@ -90,7 +113,7 @@ function previewCard(p, d) {
     return `<div>${head}<div class="cq" style="border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff">
       ${ogpImage(d)}
       <div style="padding:11px 14px 13px">
-        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em">${esc(d.domain)}</div>
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em">${esc(d.domain)}</div>
         <div class="clamp2" style="font-size:14px;font-weight:700;color:var(--ink);margin:3px 0 4px;line-height:1.4">${title}</div>
         <div class="clamp2" style="font-size:12.5px;color:var(--muted);line-height:1.55">${desc}</div>
       </div>
@@ -98,7 +121,7 @@ function previewCard(p, d) {
   }
   // Slack / Discord / Teams：左ボーダーの引用風
   return `<div>${head}<div style="background:#fff;border:1px solid var(--line);border-left:3px solid ${p.color};border-radius:4px 12px 12px 4px;padding:12px 14px">
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">${esc(d.siteName)} · ${esc(d.domain)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${esc(d.siteName)} · ${esc(d.domain)}</div>
     <div class="clamp2" style="font-size:14px;font-weight:700;color:${p.color};margin-bottom:4px;line-height:1.4">${title}</div>
     <div class="clamp3" style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:10px">${desc}</div>
     <div class="cq" style="border-radius:10px;overflow:hidden;max-width:360px;border:1px solid var(--line)">${ogpImage(d)}</div>
@@ -122,8 +145,9 @@ function tagsTab(d) {
 }
 
 /* --- 直すところ --- */
+// 文字の色は、薄い地の上で 4.5:1 以上になる濃さ（赤は --err ではなく --err-ink）
 const LEVEL = {
-  err: { bg: "var(--err-bg)", fg: "var(--err)", label: "必ず直す", icon: "warn", tip: "このままだと、シェアしたときに画像やタイトルが出ないなど、見え方がはっきり崩れます。" },
+  err: { bg: "var(--err-bg)", fg: "var(--err-ink)", label: "必ず直す", icon: "warn", tip: "このままだと、シェアしたときに画像やタイトルが出ないなど、見え方がはっきり崩れます。" },
   warn: { bg: "var(--warn-bg)", fg: "var(--warn-ink)", label: "直すと良い", icon: "warn", tip: "いまも表示はされますが、SNSによっては文字が切れたり、見え方がそろわなかったりします。" },
   info: { bg: "var(--info-bg)", fg: "var(--info)", label: "余裕があれば", icon: "info", tip: "いまの見え方はほぼそのままです。より確実に表示させたいときに足す設定です。" },
 };
@@ -134,16 +158,18 @@ function issuesTab(d) {
     return `<div class="empty-good">
       <div style="width:46px;height:46px;border-radius:99px;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px">${svg("check", 26)}</div>
       <div style="font-weight:700;font-family:var(--font-display);font-size:17px;color:var(--ink)">直すところはありません</div>
-      <p style="color:var(--muted);font-size:13.5px;margin-top:6px">主要なOGPタグは、すべてそろっています。「プレビュー」のタブで、各サービスでの見え方も確かめておくと安心です。</p>
+      <p style="color:var(--muted);font-size:16px;line-height:1.8;margin-top:6px;text-wrap:pretty">主要なOGPタグは、すべてそろっています。「プレビュー」のタブで、各サービスでの見え方も確かめておくと安心です。</p>
     </div>`;
   }
   const list = sortedIssues(d);
   const items = list.map((is, i) => {
     const m = LEVEL[is.level];
+    // ラベルは押すと意味が開くボタン（吹き出しにしない：マウスを乗せると消える・Escで閉じられない・読み上げられない、を避ける）
     return `<li class="fix">
       <div class="fix-top">
         <span class="fix-n">${i + 1}</span>
-        <span class="issue-badge tip" style="color:${m.fg};background:${m.bg}" tabindex="0" data-tip="${m.tip}" aria-label="${m.label}：${m.tip}">${svg(m.icon, 13)}${m.label}<span class="tip-q" aria-hidden="true">?</span></span>
+        <button type="button" class="issue-badge lv-btn" style="color:${m.fg};background:${m.bg}" data-lv aria-expanded="false" aria-controls="lv-${i}">${svg(m.icon, 13)}${m.label}<span class="sr-only">（ラベルの意味）</span><span class="tip-q" aria-hidden="true">?</span></button>
+        <p class="lv-note" id="lv-${i}" hidden>${m.label}：${m.tip}</p>
         <span class="fix-title">${esc(is.title)}</span>
         ${copyBtn(is.code)}
       </div>
@@ -155,7 +181,7 @@ function issuesTab(d) {
   return `<div class="fix-head">
       <div>
         <div class="fix-t">直すところ <b>${list.length}</b>件</div>
-        <p class="fix-d">「必ず直す」から順に直すのがおすすめです。コードは、ページの <code>&lt;head&gt;</code> の中に貼り付けます。同じタグがすでにあるときは、そのタグをコードに置き換えてください。ラベルの意味は、カーソルを合わせるか、スマホではタップすると出ます。</p>
+        <p class="fix-d">「必ず直す」から順に直すのがおすすめです。コードは、ページの <code>&lt;head&gt;</code> の中に貼り付けます。同じタグがすでにあるときは、そのタグをコードに置き換えてください。「必ず直す」などのラベルを押すと、その意味が出ます。</p>
       </div>
       ${copyBtn(list.map((i) => i.code).join("\n"), "修正コードをまとめてコピー", "solid")}
     </div>
@@ -172,7 +198,7 @@ function codeTab(d, s) {
     <div class="editor">
       <div class="editor-bar">
         <div style="display:flex;gap:6px" aria-hidden="true"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span></div>
-        <span style="font-family:var(--font-mono);font-size:11.5px;color:rgba(255,255,255,.5)">${s.fw}</span>
+        <span style="font-family:var(--font-mono);font-size:12px;color:oklch(0.82 0.01 220)">${s.fw}</span>
         ${copyBtn(code)}
       </div>
       <pre class="code-block dark editor-body"><code>${esc(code)}</code></pre>
@@ -182,15 +208,21 @@ function codeTab(d, s) {
 /* --- 結果をシェア --- */
 const TOOL = "https://tools.insemble.jp/ogp";
 function shareBar(d) {
-  const link = `${TOOL}/#url=${encodeURIComponent(d.url)}`; // # で渡すと、開いた人のURLもサーバーのログに残らない
+  const target = bareUrl(d.url); // ? と # から後ろ（下書き用のトークンなど）は、シェアに含めない
+  const link = `${TOOL}/#url=${encodeURIComponent(target)}`; // # で渡すと、開いた人のURLもサーバーのログに残らない
   const text = `「${d.domain}」のOGPスコアは${d.score}点。SNSでの見え方を無料でチェックできます`;
+  const note = target !== d.url
+    ? "URLの「?」や「#」から後ろは、リンクに含めていません。"
+    : "チームでの確認や、このツールを紹介するときにお使いください。";
   const enc = encodeURIComponent;
   const targets = [
     { name: "Xでポスト", color: "#0f1419", glyph: "𝕏", href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(link)}&hashtags=OGPチェッカー` },
     { name: "LINEで送る", color: "#06c755", glyph: "L", href: `https://social-plugins.line.me/lineit/share?url=${enc(link)}&text=${enc(text)}` },
     { name: "Facebook", color: "#1877f2", glyph: "f", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(link)}` },
   ];
-  const btns = targets.map((t) => `<a class="share-btn" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer" style="--b:${t.color}"><span class="share-glyph" aria-hidden="true" style="background:${t.color}">${t.glyph}</span>${t.name}</a>`).join("");
+  const btns = targets.map((t) => `<a class="share-btn" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer" style="--b:${t.color}"><span class="share-glyph" aria-hidden="true" style="background:${t.color}">${t.glyph}</span>${t.name}${NEW_TAB}</a>`).join("");
+  // 「リンクをコピー」は data-copy を付け、ほかのコピーボタンと同じ onCopy（copy.js）で動かす。
+  // クリップボードが使えないときの代わりの方法・「コピーできませんでした」の表示・読み上げがそろう
   const native = navigator.share
     ? `<button type="button" class="share-btn ghost" data-share="${esc(link)}" data-text="${esc(text)}"><span class="share-glyph ghost">${svg("arrow", 15)}</span>ほかのアプリで共有</button>`
     : "";
@@ -204,12 +236,12 @@ function shareBar(d) {
       <div class="share-emoji" aria-hidden="true">${toolSvg("share", 22)}</div>
       <div>
         <h2 class="share-h">この結果をシェアしよう</h2>
-        <p class="share-sub">いまチェックしたURLの結果を開けるリンクを、SNSやLINEで送れます。<br class="dt">チームでの確認や、このツールを紹介するときにお使いください。</p>
+        <p class="share-sub">いまチェックしたURLの結果を開けるリンクを、SNSやLINEで送れます。<br class="dt">${note}</p>
       </div>
     </div>
     <div class="share-actions">
       ${btns}
-      <button type="button" class="share-btn ghost" data-copy-link="${esc(link)}"><span class="share-glyph ghost">${svg("link", 15)}</span><span>リンクをコピー</span></button>
+      <button type="button" class="share-btn ghost" data-copy="${esc(link)}" data-label="リンクをコピー">${svg("copy", 15)}リンクをコピー</button>
       ${native}
     </div>
   </div>`;
@@ -246,7 +278,7 @@ export function renderResults(root, d) {
             <span class="status-pill ${t}">${esc(d.status)}</span>
             <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.url)}</span>
           </div>
-          <h2 style="font-family:var(--font-display);font-weight:800;font-size:20px;color:var(--ink);margin:8px 0 3px">${esc(d.statusNote)}</h2>
+          <h2 class="score-h">${esc(d.statusNote)}</h2>
           <p style="font-size:13px;color:var(--muted);margin:0">${n
             ? `<button type="button" class="issue-jump ${worst}" data-tab="issues">${svg("sparkle", 14)}<span class="ij-t"><span>直すところが</span><span><b>${n}件</b>あります</span></span></button>`
             : "直すところはありません"}</p>
@@ -268,26 +300,30 @@ export function renderResults(root, d) {
     });
     body.setAttribute("aria-labelledby", "rtab-" + s.tab);
     body.innerHTML = s.tab === "issues" ? issuesTab(d) : s.tab === "preview" ? previewTab(d, s) : s.tab === "tags" ? tagsTab(d) : codeTab(d, s);
-    if (animate) { body.style.animation = "none"; void body.offsetHeight; body.style.animation = "tabIn .34s ease both"; }
+    if (animate && !reduceMotion()) { body.style.animation = "none"; void body.offsetHeight; body.style.animation = "tabIn .34s ease both"; }
+  };
+
+  // ラベルの意味（押すと開く・もう一度押すか Esc で閉じる）
+  const setLv = (btn, open) => {
+    btn.setAttribute("aria-expanded", open);
+    const note = root.querySelector("#" + btn.getAttribute("aria-controls"));
+    if (note) note.hidden = !open;
   };
 
   root.onclick = (e) => {
     const el = e.target.closest("button");
     if (!el || !root.contains(el)) return;
     if (el.dataset.copy != null) return onCopy(el);
+    if (el.dataset.lv != null) return setLv(el, el.getAttribute("aria-expanded") !== "true");
     if (el.dataset.tab) { s.tab = el.dataset.tab; return draw(); }
     if (el.dataset.grp) { s.grp = el.dataset.grp; return draw(false); }
     if (el.dataset.fw) { s.fw = el.dataset.fw; return draw(false); }
-    if (el.dataset.copyLink) {
-      navigator.clipboard?.writeText(el.dataset.copyLink).then(() => {
-        const lbl = el.querySelector("span:last-child");
-        el.querySelector(".share-glyph").innerHTML = svg("check", 15);
-        lbl.textContent = "コピーしました";
-        setTimeout(() => { el.querySelector(".share-glyph").innerHTML = svg("link", 15); lbl.textContent = "リンクをコピー"; }, 1500);
-      }, () => {});
-      return;
-    }
     if (el.dataset.share) navigator.share({ title: "OGPチェッカー", text: el.dataset.text, url: el.dataset.share }).catch(() => {});
+  };
+  body.onkeydown = (e) => {
+    if (e.key !== "Escape") return;
+    const b = e.target.closest?.('[data-lv][aria-expanded="true"]');
+    if (b) setLv(b, false);
   };
   // タブは左右キーでも移動できるように
   root.querySelector(".rtabs").onkeydown = (e) => {

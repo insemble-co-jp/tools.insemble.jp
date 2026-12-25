@@ -9,22 +9,27 @@ const cats = ["すべて", ...new Set(D.GLOSSARY.map((g) => g.cat))];
 ---
 <div>
   <div class="gloss-controls">
-    <div class="search">
-      <Icon name="search" size={17} style="color:var(--muted)" />
-      <input id="gloss-q" type="search" placeholder="用語を検索（og:image など）" aria-label="用語を検索" />
+    <div class="gloss-find">
+      <label class="f-lbl" for="gloss-q">用語を検索</label>
+      <div class="search">
+        <Icon name="search" size={17} style="color:var(--muted)" />
+        <input id="gloss-q" type="search" placeholder="og:image など" />
+      </div>
     </div>
-    <div class="chips">
-      {cats.map((c, i) => <button type="button" class={"chip" + (i === 0 ? " on" : "")} data-gloss-cat={c}>{c}</button>)}
+    {/* 選んでいるカテゴリは aria-pressed で伝える（色だけで示さない） */}
+    <div class="chips" role="group" aria-label="カテゴリで絞り込む">
+      {cats.map((c, i) => <button type="button" class={"chip" + (i === 0 ? " on" : "")} data-gloss-cat={c} aria-pressed={i === 0 ? "true" : "false"}>{c}</button>)}
     </div>
   </div>
   <dl class="gloss-list">
     {D.GLOSSARY.map((g, i) => (
       <div class="g-row" data-cat={g.cat} data-search={(g.term + g.short + g.body).toLowerCase()}>
-        <dt class="g-term"><code>{g.term}</code></dt>
+        <dt class="g-term" id={`gloss-t-${i}`}><code>{g.term}</code></dt>
         <dd class="g-def">
-          {/* クリックは行（g-row）で受ける。button はキーボード操作と開閉状態の読み上げ用 */}
-          <button type="button" class="g-def-top" aria-expanded="false" aria-controls={`gloss-a-${i}`}>
-            <span class="g-short">{g.short}</span>
+          {/* クリックは行（g-row）で受ける。button はキーボード操作と開閉状態の読み上げ用。
+              名前は「用語＋短い説明」（例：og:title シェアされたときに出るタイトル）。カテゴリの文字は名前に入れない */}
+          <button type="button" class="g-def-top" aria-expanded="false" aria-controls={`gloss-a-${i}`} aria-labelledby={`gloss-t-${i} gloss-s-${i}`}>
+            <span class="g-short" id={`gloss-s-${i}`}>{g.short}</span>
             <span class="g-cat">{g.cat}</span>
             <Icon name="chevron" size={16} class="g-chev" />
           </button>
