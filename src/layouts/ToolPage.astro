@@ -12,6 +12,7 @@ import Icon from "../components/Icon.astro";
 import Faq from "../components/Faq.astro";
 import Scenes, { type SceneGroup } from "../components/Scenes.astro";
 import Share from "../components/Share.astro";
+import NewTab from "../components/NewTab.astro";
 import HUB from "../data/hub.js";
 import { ORG, PUBLISHER } from "../data/org.js";
 import "../styles/ogp.css";
@@ -61,6 +62,8 @@ const aboutRows: [string, string, boolean?][] = [
 
 const tool = HUB.TOOLS.find((t) => t.slug === slug);
 const name = tool?.name ?? h1;
+/* 見出しの中のツール名は「→」のあとでも折り返せるようにする（「スケジュール→Excelメーカーの」が1つの文節として、狭い幅からはみ出さないように） */
+const nameParts = name.split("→");
 const path = `/${slug}/`;
 const url = new URL(path, Astro.site).href;
 /* 共有用の画像は public/og/<slug>.png（文言は scripts/og/og.config.mjs、作り直すときは npm run og） */
@@ -124,7 +127,7 @@ const related = live.filter((t) => t.slug !== slug).sort((a, b) => rank(a) - ran
         <div class="tp-h2row">
           <div>
             <span class="tp-kick">はじめての方へ</span>
-            <h2 class="tp-h2" id="howto-t">{name}の使い方</h2>
+            <h2 class="tp-h2" id="howto-t">{nameParts.map((s, i) => <>{i > 0 && <>→<wbr /></>}{s}</>)}の使い方</h2>
           </div>
           <nav class="read-toc" aria-label="このページの目次">
             {TOC.map(([h, l]) => <a href={h}>{l}</a>)}
@@ -171,7 +174,7 @@ const related = live.filter((t) => t.slug !== slug).sort((a, b) => rank(a) - ran
             </div>
             <div class="tp-cta-a">
               {cta.btns.map(([l, u, ghost]) => (
-                <a class={"btn " + (ghost ? "btn-ghost" : "btn-primary")} href={u} target={ext(u) ? "_blank" : undefined} rel={ext(u) ? "noopener" : undefined}>{l}<Icon name="arrow" size={15} /></a>
+                <a class={"btn " + (ghost ? "btn-ghost" : "btn-primary")} href={u} target={ext(u) ? "_blank" : undefined} rel={ext(u) ? "noopener" : undefined}><span>{l}</span>{ext(u) ? <NewTab size={15} /> : <Icon name="arrow" size={15} />}</a>
               ))}
             </div>
           </div>
@@ -219,7 +222,7 @@ const related = live.filter((t) => t.slug !== slug).sort((a, b) => rank(a) - ran
             <b>insemble</b>
             <span class="tp-op-d">インセンブル｜北海道 札幌市のWeb制作会社です。サイト制作と、業務に合わせたWebツールの開発をしています。</span>
             <a href="/about/">insemble tools について<Icon name="arrow" size={14} /></a>
-            <a href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイト<Icon name="arrow" size={14} /></a>
+            <a href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイト<NewTab /></a>
           </p>
         </section>
       )}

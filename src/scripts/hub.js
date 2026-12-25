@@ -88,17 +88,15 @@ catBtns.forEach((b) => b.addEventListener("click", () => {
   filter();
 }));
 
-// キーボード：「/」か ⌘K / Ctrl+K で検索欄へ。検索欄で Esc を押すと入力を消す（DESIGN.md §9）
+// キーボード：⌘K / Ctrl+K で検索欄へ。検索欄で Esc を押すと入力を消す（DESIGN.md §9）
+// 1文字だけのショートカット（「/」など）は置かない。音声入力で「/」を含む言葉を話したときに、意図せず移動してしまうため（WCAG 2.1.4）
 document.addEventListener("keydown", (e) => {
-  const t = e.target;
-  const typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-  const cmdK = (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k";
-  if (cmdK || (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
-    e.preventDefault();
-    input.focus({ preventScroll: true });
-    input.select();
-    goTo("#pick");
-  }
+  const cmdK = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+  if (!cmdK) return;
+  e.preventDefault();
+  input.focus({ preventScroll: true });
+  input.select();
+  goTo("#pick");
 });
 input.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !input.value) return;

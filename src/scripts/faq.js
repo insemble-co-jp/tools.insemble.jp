@@ -17,7 +17,7 @@ if (list) {
   const chips = [...document.querySelectorAll("[data-faq-cat]")];
   chips.forEach((b) => b.addEventListener("click", () => {
     const cat = b.dataset.faqCat;
-    chips.forEach((x) => x.classList.toggle("on", x === b));
+    chips.forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     items.forEach((q) => { q.hidden = !(cat === "すべて" || q.dataset.cat === cat); setOpen(q, false); });
     const first = items.find((q) => !q.hidden);
     if (first) setOpen(first, true);

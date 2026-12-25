@@ -37,15 +37,18 @@ const jsonLd = [
   { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: HUB.FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
 ];
 
-const NAV: [string, string][] = [["#tools", "ツール"], ["#learn", "学ぶ"], ...(HUB.SHOW_UPDATES ? [["#updates", "更新情報"] as [string, string]] : []), ["#faq", "よくある質問"]];
+/* ヘッダーのメニュー：先頭の「ツール一覧」は、どのページでも同じ名前・同じ位置にそろえる（ツールページ・about・規約と共通） */
+const NAV: [string, string][] = [["#tools", "ツール一覧"], ["#learn", "学ぶ"], ...(HUB.SHOW_UPDATES ? [["#updates", "更新情報"] as [string, string]] : []), ["#faq", "よくある質問"]];
+/* 「insemble tools について」と規約は、フッターの下の段（© の横）に全ページ共通で置いているので、列には入れない（2回並べない） */
 const FOOT: { h: string; items: [string, string][] }[] = [
   { h: "ツール", items: [...live.map((t) => [HUB.label(t), "/" + t.slug + "/"] as [string, string]), ["ツール一覧", "#tools"]] },
   { h: "学ぶ", items: [...learn.map((l) => [l.title, l.href] as [string, string]), ...(HUB.SHOW_UPDATES ? [["更新情報", "#updates"] as [string, string]] : [])] },
-  { h: "サポート", items: [["よくある質問", "#faq"], ["insemble tools について", "/about/"]] },
+  { h: "サポート", items: [["よくある質問", "#faq"]] },
 ];
+/* title は検索結果で切れない長さ（30字前後）にし、大事なことばを先に置く。ツール名の列挙は description に任せる */
 ---
 <Base
-  title="仕事とWeb制作の無料ツール集｜締切・PDF・席順・Excel・OGP｜insemble tools"
+  title="仕事とWeb制作の無料ツール集｜insemble tools"
   description="PDFの文字や画像を取り出す、現場の写真を写真台帳にする、席順やグループを決める、予定表をExcelにする、締切までの残り時間を数える、OGPをチェックする。毎回ちょっと面倒な作業を片づける無料ツール集です。登録不要・広告なしで、ブラウザだけで使えます。"
   path="/"
   jsonLd={jsonLd}
@@ -73,7 +76,7 @@ const FOOT: { h: string; items: [string, string][] }[] = [
       </div>
     </section>
 
-    <div class="wrap" id="tools" style="scroll-margin-top:72px">
+    <div class="wrap" id="tools">
       <!-- お気に入り／最近使った は JS で出す -->
       <div id="my-slot"></div>
 
@@ -166,8 +169,8 @@ const FOOT: { h: string; items: [string, string][] }[] = [
       <div class="steps reveal">
         {HUB.TRUST.map((x, i) => (
           <div class="step">
-            <div class="step-n">{String(i + 1).padStart(2, "0")}</div>
-            <div class="step-t">{x.t}</div>
+            <div class="step-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</div>
+            <h3 class="step-t">{x.t}</h3>
             <p class="step-d">{x.d}</p>
           </div>
         ))}

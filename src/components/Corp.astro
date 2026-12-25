@@ -1,5 +1,5 @@
 ---
-import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
 
 interface Props {
   desc: string;
@@ -17,8 +17,8 @@ const { desc, title = ["このサイトのツールをつくっている、", "�
       <p class="corp-d">{desc}</p>
     </div>
     <div class="corp-a">
-      <a class="btn btn-primary" href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">{cta}<Icon name="arrow" size={15} /></a>
-      <a class="btn btn-ghost" href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイトを見る</a>
+      <a class="btn btn-primary" href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">{cta}<NewTab /></a>
+      <a class="btn btn-ghost" href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイトを見る<NewTab /></a>
     </div>
   </div>
 </section>

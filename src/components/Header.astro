@@ -1,12 +1,15 @@
 ---
+/* ヘッダー。PCでは上に固定し、スクロールで .on が付く（src/scripts/site.js）。
+   スマホ（760px以下）では固定せず、メニューを2行目に並べる（hub.css / ogp.css の .hdr-in・.nav）。
+   とても狭い幅（374px以下）では、相談ボタンの「制作の」を隠して「ご相談」にし、ロゴと同じ行に収める（.hdr-cta-x） */
 import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
 
 interface Props {
-  nav: [href: string, label: string][];
+  nav: [href: string, label: string][]; // 先頭は、どのページでも「ツール一覧」（/#tools）にそろえる
 }
 const { nav } = Astro.props;
 ---
-<!-- スクロールで .on が付く（src/scripts/site.js） -->
 <header class="hdr">
   <div class="wrap hdr-in">
     <a class="logo" href="/" aria-label="insemble tools（トップページ）">
@@ -14,6 +17,6 @@ const { nav } = Astro.props;
       <span class="logo-tx">insemble<span class="logo-sub">tools</span></span>
     </a>
     <nav class="nav" aria-label="サイトのメニュー">{nav.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
-    <a class="btn btn-ghost hdr-cta" href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">制作のご相談</a>
+    <a class="btn btn-ghost hdr-cta" href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener"><span><span class="hdr-cta-x">制作の</span>ご相談</span><NewTab size={13} /></a>
   </div>
 </header>

@@ -1,14 +1,17 @@
 ---
 import Icon from "./Icon.astro";
+import NewTab from "./NewTab.astro";
 
 interface Props {
   cols: { h: string; items: [label: string, href: string][] }[];
 }
 const { cols } = Astro.props;
 const ext = (href: string) => href.startsWith("http");
+/* 列の数を CSS に渡す（--ftr-n）。列が少ないページでも、右側が空かないように並べる（hub.css / ogp.css の .ftr-in）
+   列の見出しは h2（見出しの一覧から移れるように。見た目は .ftr-h のまま） */
 ---
 <footer class="ftr">
-  <div class="wrap ftr-in">
+  <div class="wrap ftr-in" style={`--ftr-n:${cols.length}`}>
     <div class="ftr-brand">
       <a class="logo" href="/" aria-label="insemble tools（トップページ）">
         <span class="logo-mark"><Icon name="bolt" size={17} /></span>
@@ -19,9 +22,11 @@ const ext = (href: string) => href.startsWith("http");
     </div>
     {cols.map((c) => (
       <div class="ftr-col">
-        <div class="ftr-h">{c.h}</div>
+        <h2 class="ftr-h">{c.h}</h2>
         {c.items.map(([label, href]) => (
-          <a href={href} target={ext(href) ? "_blank" : undefined} rel={ext(href) ? "noopener" : undefined}>{label}</a>
+          ext(href)
+            ? <a href={href} target="_blank" rel="noopener">{label}<NewTab size={12} /></a>
+            : <a href={href}>{label}</a>
         ))}
       </div>
     ))}
@@ -31,7 +36,7 @@ const ext = (href: string) => href.startsWith("http");
     <a class="ftr-corp" href="https://www.insemble.co.jp/" target="_blank" rel="noopener" aria-label="運営会社 insemble（インセンブル）の会社サイト（新しいタブで開きます）">
       <span class="ftr-corp-k">運営</span>
       <span class="ftr-corp-name">insemble<span class="ftr-corp-kana">インセンブル</span></span>
-      <Icon name="arrow" size={14} />
+      <NewTab />
     </a>
   </div>
 </footer>

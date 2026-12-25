@@ -7,6 +7,7 @@ import Base from "../../layouts/Base.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 import Icon from "../../components/Icon.astro";
+import NewTab from "../../components/NewTab.astro";
 import { ORG } from "../../data/org.js";
 import HUB from "../../data/hub.js";
 import "../../styles/hub.css";
@@ -47,7 +48,8 @@ const TOC = [
 ];
 const [T, P] = TOC;
 
-const NAV: [string, string][] = [["#terms", "利用規約"], ["#privacy", "プライバシーポリシー"], ["/#tools", "ツール一覧"]];
+/* 先頭の「ツール一覧」はどのページでも同じ位置（WCAG 3.2.3）。そのあとにページ内の目次 */
+const NAV: [string, string][] = [["/#tools", "ツール一覧"], ["#terms", "利用規約"], ["#privacy", "プライバシーポリシー"]];
 const FOOT: { h: string; items: [string, string][] }[] = [
   { h: "ツール", items: [...HUB.TOOLS.filter((t) => t.status === "live").map((t) => [HUB.label(t), "/" + t.slug + "/"] as [string, string]), ["ツール一覧", "/#tools"]] },
 ];
@@ -163,9 +165,9 @@ const FOOT: { h: string; items: [string, string][] }[] = [
           <p>サイトを良くするために、次のアクセス解析サービスを使っています。どちらも Cookie（ブラウザに保存される小さなデータ）を使いますが、名前やメールアドレスなど、あなた個人を特定できる情報は集めません。</p>
           <dl>
             <dt>Google アナリティクス（Google LLC）</dt>
-            <dd>見られたページ、お使いの端末やブラウザの種類、おおまかな地域などを集計します。OGPチェッカーでチェックしたURLは、Google に送りません。計測を止めたいときは、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener">Google アナリティクス オプトアウト アドオン</a>（計測を止めるための、ブラウザの拡張機能）をお使いください。Google によるデータの扱いについては、<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Google のサービスを使用するサイトやアプリから収集した情報の Google による使用</a>をご覧ください。</dd>
+            <dd>見られたページ、お使いの端末やブラウザの種類、おおまかな地域などを集計します。OGPチェッカーでチェックしたURLは、Google に送りません。計測を止めたいときは、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener">Google アナリティクス オプトアウト アドオン<NewTab /></a>（計測を止めるための、ブラウザの拡張機能）をお使いください。Google によるデータの扱いについては、<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Google のサービスを使用するサイトやアプリから収集した情報の Google による使用<NewTab /></a>をご覧ください。</dd>
             <dt>Microsoft Clarity（Microsoft Corporation）</dt>
-            <dd>クリックやスクロールなどの操作と、そのときの画面の様子を記録し、使いにくいところを見つけるために使います。また、Microsoft Advertising（Microsoft の広告サービス）とも連携しています。入力欄とツールの結果は伏せ字にして、中身は記録しません。伏せ字にするのは、OGPチェッカーのチェック結果、各ツールに入れた名前・予定・締切、PDFの中身などです。Microsoft によるデータの扱いについては、<a href="https://privacy.microsoft.com/ja-jp/privacystatement" target="_blank" rel="noopener">Microsoft プライバシーに関する声明</a>をご覧ください。</dd>
+            <dd>クリックやスクロールなどの操作と、そのときの画面の様子を記録し、使いにくいところを見つけるために使います。また、Microsoft Advertising（Microsoft の広告サービス）とも連携しています。入力欄とツールの結果は伏せ字にして、中身は記録しません。伏せ字にするのは、OGPチェッカーのチェック結果、各ツールに入れた名前・予定・締切、PDFの中身などです。Microsoft によるデータの扱いについては、<a href="https://privacy.microsoft.com/ja-jp/privacystatement" target="_blank" rel="noopener">Microsoft プライバシーに関する声明<NewTab /></a>をご覧ください。</dd>
           </dl>
           <p>Cookie は、ブラウザの設定で受け取らないようにできます。受け取らない設定にしても、ツールはこれまでどおり使えます。</p>
         </section>
@@ -182,17 +184,17 @@ const FOOT: { h: string; items: [string, string][] }[] = [
 
         <section id={PRIVACY[4][0]} class="tm-art">
           <h3><span class="tm-n">{P.num(4)}</span>{PRIVACY[4][1]}</h3>
-          <p>このページには、このサイトのツールに特有の情報の扱いを書いています。お問い合わせで受け取った個人情報の扱いや、開示の請求など、このページに書いていないことは、運営会社のプライバシーポリシーに従います。くわしくは、<a href="https://www.insemble.co.jp/privacy" target="_blank" rel="noopener">株式会社インセンブルのプライバシーポリシー</a>をご覧ください。</p>
+          <p>このページには、このサイトのツールに特有の情報の扱いを書いています。お問い合わせで受け取った個人情報の扱いや、開示の請求など、このページに書いていないことは、運営会社のプライバシーポリシーに従います。くわしくは、<a href="https://www.insemble.co.jp/privacy" target="_blank" rel="noopener">株式会社インセンブルのプライバシーポリシー<NewTab /></a>をご覧ください。</p>
         </section>
 
         <section id={PRIVACY[5][0]} class="tm-art">
           <h3><span class="tm-n">{P.num(5)}</span>{PRIVACY[5][1]}</h3>
-          <p>このページの内容についてのお問い合わせは、<a href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">運営会社のお問い合わせ窓口</a>からご連絡ください。</p>
+          <p>このページの内容についてのお問い合わせは、<a href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">運営会社のお問い合わせ窓口<NewTab /></a>からご連絡ください。</p>
         </section>
       </section>
 
       <p class="tm-end"><span class="tm-end-h">附則</span>この規約とプライバシーポリシーは、<time datetime={UPDATED}>{jaDate(UPDATED)}</time>から適用します（最終の改定：<time datetime={REVISED}>{jaDate(REVISED)}</time>）。</p>
-      <p class="tm-contact">運営：株式会社インセンブル（<a href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイト</a>）。このサイトについてのお問い合わせは、会社サイトの<a href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">お問い合わせ窓口</a>からお願いします。</p>
+      <p class="tm-contact">運営：株式会社インセンブル（<a href="https://www.insemble.co.jp/" target="_blank" rel="noopener">会社サイト<NewTab /></a>）。このサイトについてのお問い合わせは、会社サイトの<a href="https://www.insemble.co.jp/contact" target="_blank" rel="noopener">お問い合わせ窓口<NewTab /></a>からお願いします。</p>
     </div>
   </main>
 
@@ -216,7 +218,7 @@ const FOOT: { h: string; items: [string, string][] }[] = [
 
   /* 見出し＋最終更新日（章の頭は 3px の線） */
   .tm-head{padding-bottom:var(--g-md);border-bottom:3px solid var(--ink)}
-  h1{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,4.4vw,38px);line-height:1.3;letter-spacing:-.015em;text-wrap:pretty}
+  h1{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,4.4vw,38px);line-height:1.3;letter-spacing:-.015em;word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
   .tm-date{display:flex;align-items:center;gap:6px;margin-top:var(--g-sm);font-size:14px;color:var(--muted)}
   .tm-date time{color:var(--ink-2);font-weight:500}
   .tm-lead{margin-top:var(--g-sm);font-size:16px;line-height:1.9;color:var(--ink-2);text-wrap:pretty}
@@ -232,13 +234,13 @@ const FOOT: { h: string; items: [string, string][] }[] = [
   @media(max-width:560px){.tm-toc>ol{grid-template-columns:1fr}}
 
   /* 条文 */
-  .tm-body{font-size:16px;line-height:2;color:var(--ink-2)}
-  .tm-part,.tm-art{scroll-margin-top:84px}
+  .tm-body{font-size:16px;line-height:1.9;color:var(--ink-2)}
+  /* 目次から飛んだときの位置は、global.css の html{scroll-padding-top} でそろえる（ここで scroll-margin を足すと二重になる） */
   .tm-part{margin-top:var(--g-xl)}
-  .tm-part h2{font-family:var(--font-display);font-weight:800;font-size:clamp(21px,2.6vw,25px);line-height:1.5;color:var(--ink);padding-bottom:var(--g-xs);border-bottom:3px solid var(--ink)}
+  .tm-part h2{font-family:var(--font-display);font-weight:800;font-size:clamp(21px,2.6vw,25px);line-height:1.5;color:var(--ink);padding-bottom:var(--g-xs);border-bottom:3px solid var(--ink);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
   .tm-art{padding:var(--g-md) 0;border-bottom:1px solid var(--line)}
   .tm-art>*+*{margin-top:.8em}
-  .tm-art h3{display:flex;align-items:baseline;gap:12px;font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.55;color:var(--ink)}
+  .tm-art h3{display:flex;align-items:baseline;gap:12px;font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.55;color:var(--ink);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
   .tm-n{font-size:13px;color:var(--primary-ink);flex-shrink:0}
   .tm-art ul{list-style:disc;padding-left:1.5em}
   .tm-art li+li{margin-top:.35em}

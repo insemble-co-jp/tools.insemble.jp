@@ -13,16 +13,17 @@
 .tp-out{padding:var(--g-md);min-width:0;display:flex;flex-direction:column}
 @media(max-width:860px){.tp-split{grid-template-columns:minmax(0,1fr)}.tp-in{border-right:none;border-bottom:1px solid var(--line)}}
 @media(max-width:560px){.tp-in,.tp-out{padding:var(--g-sm)}}
-.tp-h{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:800;font-size:16px;color:var(--ink)}
+.tp-h{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:800;font-size:16px;line-height:1.5;color:var(--ink)}
 .tp-h svg{color:var(--primary)}
-.tp-count{font-family:var(--font-body);font-size:12.5px;font-weight:700;color:var(--primary-ink);background:var(--primary-soft);border-radius:99px;padding:1px 10px}
+.tp-count{font-family:var(--font-body);font-size:12.5px;font-weight:700;line-height:1.6;color:var(--primary-ink);background:var(--primary-soft);border-radius:99px;padding:1px 10px}
 
 /* ---------- 入力 ---------- */
 .fld{display:flex;flex-direction:column;gap:6px}
 .fld-l{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px;color:var(--ink)}
 .fld-hint{font-size:13px;font-weight:500;color:var(--muted)}
-/* iOS で入力時に拡大されないよう、入力欄の文字は 16px */
-.inp,.ta{width:100%;font-family:var(--font-body);font-size:16px;line-height:1.6;color:var(--ink);background:#fff;border:1.5px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px;transition:border-color .16s,box-shadow .16s}
+/* iOS で入力時に拡大されないよう、入力欄の文字は 16px。
+   枠は --line-3（白地で 3:1 以上。WCAG 1.4.11：入力欄の境目が見分けられるように） */
+.inp,.ta{width:100%;font-family:var(--font-body);font-size:16px;line-height:1.6;color:var(--ink);background:#fff;border:1.5px solid var(--line-3);border-radius:var(--r-sm);padding:10px 12px;transition:border-color .16s,box-shadow .16s}
 .ta{min-height:12em;resize:vertical;line-height:1.75}
 .ta.sm{min-height:5.5em}
 .inp:focus,.ta:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
@@ -30,7 +31,7 @@
 .inp[aria-invalid="true"]{border-color:var(--err)}
 
 /* 数字の −／＋ */
-.stepper{display:inline-flex;align-items:center;background:#fff;border:1.5px solid var(--line-2);border-radius:var(--r-sm);overflow:hidden;flex-shrink:0}
+.stepper{display:inline-flex;align-items:center;background:#fff;border:1.5px solid var(--line-3);border-radius:var(--r-sm);overflow:hidden;flex-shrink:0}
 .stepper:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
 .stepper button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2);transition:background .15s,color .15s}
 .stepper button:hover{background:var(--primary-soft);color:var(--primary-ink)}
@@ -43,8 +44,12 @@
 .set{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .set-l{font-weight:700;font-size:14.5px;color:var(--ink)}
 .set-l small{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0}
+/* チェックボックス。補足（.fld-hint）はラベルの下の行に回す（同じ行で幅を取り合って、短い文言が変な位置で折り返さないように）。
+   2列（チェックボックス｜文言）の grid にして、補足は文言と同じ列の次の行に置く。狭い幅でも、文言がチェックボックスの下に落ちない。
+   折り返すときは文節で（auto-phrase。対応していないブラウザでは、ふつうの折り返し） */
+.chk{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;column-gap:10px;min-height:44px;padding:4px 0;font-size:15px;color:var(--ink);cursor:pointer;word-break:auto-phrase}
+.chk input{width:20px;height:20px;accent-color:var(--primary)}
+.chk .fld-hint{grid-column:2;line-height:1.6}
 
 /* 選ぶ（セグメント）。ogp.css の .seg を、押しやすい大きさにしたもの */
 .pick{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:3px}
@@ -57,6 +62,7 @@
 .more>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-weight:700;font-size:14.5px;color:var(--primary-ink)}
 .more>summary::-webkit-details-marker{display:none}
 .more>summary svg{transition:transform .2s}
+@media (prefers-reduced-motion: reduce){.more>summary svg{transition:none}}
 .more[open]>summary svg{transform:rotate(180deg)}
 .more-body{display:flex;flex-direction:column;gap:var(--g-sm);padding:6px 0 4px}
 
@@ -76,7 +82,8 @@
 /* ---------- お知らせ（エラー・注意・完了） ---------- */
 .msg{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-radius:12px;font-size:14.5px;font-weight:700;line-height:1.6}
 .msg svg{margin-top:3px}
-.msg.err{background:var(--err-bg);color:var(--err)}
+/* 文字は --err-ink（--err-bg の上で 5.4:1。--err のままだと 4.42:1 で足りない）。14.5px の太字は「大きな文字」に当たらないため 4.5:1 が要る */
+.msg.err{background:var(--err-bg);color:var(--err-ink)}
 .msg.warn{background:var(--warn-bg);color:var(--warn-ink)}
 .msg.ok{background:var(--ok-bg);color:var(--ok)}
 .msg.info{background:var(--info-bg);color:var(--info)}
@@ -90,7 +97,7 @@
 
 /* 結果の見出し行（左：要約／右：持ち出し） */
 .out-head{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-bottom:var(--g-sm);margin-bottom:var(--g-sm);border-bottom:1px solid var(--line)}
-.out-t{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--ink)}
+.out-t{font-family:var(--font-display);font-weight:800;font-size:17px;line-height:1.5;color:var(--ink)}
 .out-t b{font-size:22px;margin:0 2px}
 .out-d{font-size:13.5px;color:var(--muted);margin-top:2px}
 
@@ -110,7 +117,7 @@
 .drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .drop-ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,oklch(0.52 0.095 203),oklch(0.40 0.09 207));box-shadow:0 6px 14px -6px oklch(0.40 0.09 207 / .6)}
 .drop.over .drop-ic{animation:bob .6s ease infinite}
-.drop-t{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,2.6vw,22px);color:var(--ink)}
+.drop-t{font-family:var(--font-display);font-weight:800;font-size:clamp(18px,2.6vw,22px);line-height:1.5;color:var(--ink);word-break:auto-phrase;text-wrap:balance}
 .drop-d{font-size:13.5px;color:var(--muted)}
 .drop .btn{margin-top:6px;pointer-events:none}
 .drop.mid{padding:var(--g-lg) var(--g-md)}
@@ -119,7 +126,7 @@
    本物の結果とまちがえないよう、「見本」の札と点線の枠をつける。自分のファイルを入れると隠れる */
 .sample{margin-top:var(--g-md)}
 .sample-h{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:var(--g-xs)}
-.sample-tag{flex-shrink:0;font-family:var(--font-display);font-weight:800;font-size:12px;letter-spacing:.06em;color:var(--primary-ink);background:#fff;border:1.5px solid var(--primary);border-radius:99px;padding:1px 10px}
+.sample-tag{flex-shrink:0;font-family:var(--font-display);font-weight:800;font-size:12px;line-height:1.6;letter-spacing:.06em;color:var(--primary-ink);background:#fff;border:1.5px solid var(--primary);border-radius:99px;padding:1px 10px}
 .sample-t{font-weight:700;font-size:15px;color:var(--ink)}
 .sample-t b{font-family:var(--font-display);font-size:18px;margin:0 2px}
 .sample-try{margin-left:auto;gap:6px;min-height:44px}
@@ -160,7 +167,7 @@
   .pr-page:last-child{break-after:auto;page-break-after:auto}
 }
 
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* .sr-only（読み上げだけに使う）は、全ページで使えるよう global.css に移した */
 
 /* ===========================================================
    ツールページの枠（ToolPage.astro）。デザイン見本（tools-base.css。2026-11 の全ページ再構築のハンドオフ）から移植
@@ -173,10 +180,10 @@
 
 /* 見出し：h1 は小さな一行（ツール名｜何をするか）、大きな一文はキャッチ */
 .tp-head{text-align:center;padding-top:var(--g-lg)}
-.tp-eyebrow{font-size:14px;font-weight:700;line-height:1.6;color:var(--primary-ink);text-wrap:balance;word-break:auto-phrase}
-.tp-catch{font-family:var(--font-display);font-weight:800;font-size:clamp(25px,4.4vw,38px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);margin-top:var(--g-xs);word-break:auto-phrase;text-wrap:balance}
+.tp-eyebrow{font-size:14px;font-weight:700;line-height:1.6;color:var(--primary-ink);text-wrap:balance;word-break:auto-phrase;overflow-wrap:anywhere}
+.tp-catch{font-family:var(--font-display);font-weight:800;font-size:clamp(25px,4.4vw,38px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);margin-top:var(--g-xs);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
 .tp-catch em{font-style:normal;color:var(--primary-ink);background:linear-gradient(transparent 62%,var(--primary-soft-2) 62%)}
-.tp-lead{max-width:640px;margin:var(--g-sm) auto 0;font-size:16px;line-height:1.85;color:var(--ink-2)}
+.tp-lead{max-width:640px;margin:var(--g-sm) auto 0;font-size:16px;line-height:1.85;color:var(--ink-2);word-break:auto-phrase;text-wrap:pretty}
 .tp-lead span{display:inline-block}
 
 /* 主役のパネル：上端に斜めストライプの帯 */
@@ -186,50 +193,53 @@
 /* 読みもの */
 .tp-read{padding-bottom:var(--g-xl)}
 .tp-read>.sec{padding-bottom:0}
-.tp-kick{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--primary-ink);margin-bottom:6px;scroll-margin-top:88px}
-.tp-h2{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,3vw,27px);line-height:1.45;letter-spacing:-.01em;color:var(--ink);word-break:auto-phrase;text-wrap:balance}
+/* ページ内リンクの移動先（#scenes など）。固定ヘッダーの分は html の scroll-padding-top（global.css）で空けるので、ここでは足さない */
+.tp-kick{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--primary-ink);margin-bottom:6px}
+/* 見出し：文節で折り返す。長いツール名（例：スケジュール→Excelメーカーの使い方）が1つの文節として幅を超えるときだけ、文節の中でも折る */
+.tp-h2{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,3vw,27px);line-height:1.45;letter-spacing:-.01em;color:var(--ink);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
 .tp-h2-gap{margin-bottom:var(--g-md)}
 .tp-desc{max-width:680px;font-size:16px;line-height:1.85;color:var(--ink-2);margin:var(--g-xs) 0 var(--g-md)}
 .tp-h2row{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--g-sm);flex-wrap:wrap;margin-bottom:var(--g-md)}
-#howto{scroll-margin-top:72px}
-.tp-read .step-d{font-size:15px;color:var(--ink-2);max-width:none}
+.tp-read .step-t{line-height:1.5;word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
+.tp-read .step-d{font-size:16px;line-height:1.8;color:var(--ink-2);max-width:none}
 
 /* こんなときに使えます（開閉式） */
 .sc-fold{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--g-md)}
-.sc-fg h3{font-family:var(--font-display);font-weight:800;font-size:16.5px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.sc-fg h3{font-family:var(--font-display);font-weight:800;font-size:16.5px;line-height:1.5;padding-bottom:8px;border-bottom:2px solid var(--ink);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
 .sc-fg details{border-bottom:1px solid var(--line)}
 .sc-fg summary{position:relative;list-style:none;cursor:pointer;padding:12px 26px 12px 0;min-height:44px;font-size:16px;font-weight:700;line-height:1.6;color:var(--ink)}
 .sc-fg summary::-webkit-details-marker{display:none}
 .sc-fg summary::after{content:"＋";position:absolute;right:2px;top:12px;font-size:14px;color:var(--muted)}
 .sc-fg details[open] summary::after{content:"－"}
 .sc-fg summary:hover{color:var(--primary-ink)}
-.sc-fg details p{padding:0 0 14px;font-size:15px;line-height:1.85;color:var(--ink-2)}
+.sc-fg details p{padding:0 0 14px;font-size:16px;line-height:1.85;color:var(--ink-2)}
 
 /* 実務のヒント（2本の解説） */
 .tp-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--g-md) var(--g-lg)}
 .tp-guide-a{border-top:3px solid var(--ink);padding-top:var(--g-sm)}
-.tp-guide-a h3{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.55;color:var(--ink);margin-bottom:var(--g-xs);text-wrap:pretty}
+.tp-guide-a h3{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.55;color:var(--ink);margin-bottom:var(--g-xs);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
 .tp-guide-a p{font-size:16px;line-height:1.95;color:var(--ink-2);text-wrap:pretty}
 .tp-guide-a p+p{margin-top:.8em}
 
 /* テーマ別の相談の箱（paper の面。影はつけない） */
 .tp-cta-sec{padding-top:var(--g-xl)}
 .tp-cta{display:grid;grid-template-columns:minmax(0,1.618fr) minmax(240px,1fr);gap:var(--g-md) var(--g-lg);align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--g-lg)}
-.tp-cta-main h2{font-family:var(--font-display);font-weight:800;font-size:clamp(20px,2.6vw,24px);line-height:1.5;color:var(--ink);margin:0 0 var(--g-xs);text-wrap:balance}
+.tp-cta-main h2{font-family:var(--font-display);font-weight:800;font-size:clamp(20px,2.6vw,24px);line-height:1.5;color:var(--ink);margin:0 0 var(--g-xs);word-break:auto-phrase;text-wrap:balance;overflow-wrap:anywhere}
 .tp-cta-main p{font-size:16px;line-height:1.9;color:var(--ink-2);text-wrap:pretty}
 .tp-cta-main p+p{margin-top:.6em}
 .tp-cta-a{display:flex;flex-direction:column;gap:var(--g-xs)}
-.tp-cta-a .btn{justify-content:center;min-height:48px;text-align:center;white-space:normal;line-height:1.4}
+/* 相談ボタンは長い文言を折り返す。単語の途中（「相／談する」など）で切れないよう、文節で折り返して行の長さをそろえる */
+.tp-cta-a .btn{justify-content:center;min-height:48px;text-align:center;white-space:normal;line-height:1.4;word-break:auto-phrase;text-wrap:balance}
 @media(max-width:760px){.tp-cta{grid-template-columns:1fr;padding:var(--g-md)}}
 
 /* 関連ツール：アイコンは白地＋枠 */
 .tp-rel .t-ic{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid var(--line-2)}
 .tp-rel .t-row:hover .t-ic{background:var(--primary-soft);border-color:var(--primary)}
-.tp-rel .t-desc{font-size:14px}
+.tp-rel .t-desc{font-size:15px;line-height:1.8}
 
 /* 概要 */
 .tp-about{max-width:var(--col-read)}
-.tp-about div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--g-sm);padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tp-about div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--g-sm);padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
 .tp-about div:first-child{border-top:3px solid var(--ink)}
 .tp-about dt{font-weight:700;color:var(--ink)}
 .tp-about dd{color:var(--ink-2);line-height:1.85}

@@ -1,10 +1,63 @@
 @import "tailwindcss";
 
 /* ===========================================================
-   デザイントークン（Tailwind v4 の @theme）
-   例：bg-paper / text-ink / text-primary-ink / font-display / rounded-lg / p-g-md
-   値は各ページCSS（hub.css / ogp.css）の :root と同じ。変えるときは両方そろえる。
+   デザイントークン
+   - ページCSS（hub.css / ogp.css / tools.css / 各ページの <style>）が使う変数は、下の :root だけに書く。
+     Base.astro がこのファイルを全ページで読み込むので、ページCSS側に :root を書き足さない。
+   - @theme は Tailwind のユーティリティ用の写し（例：bg-paper / text-ink / font-display / rounded-lg / p-g-md）。
+     値を変えるときは、:root と @theme の両方をそろえる（同じファイルの中だけで済む）。
    =========================================================== */
+:root{
+  --font-display:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+
+  --bg:#ffffff;
+  --paper:oklch(0.968 0.003 225);
+  --surface:#ffffff;
+  --ink:oklch(0.20 0.014 230);
+  --ink-2:oklch(0.35 0.012 226);
+  --muted:oklch(0.47 0.010 222);
+  --line:oklch(0.895 0.004 220);
+  --line-2:oklch(0.80 0.006 220);
+  /* 入力欄の枠・未選択の目印など、見分けられないと困る線。白地で 3.6:1（WCAG 1.4.11 の 3:1 以上） */
+  --line-3:oklch(0.62 0.008 220);
+
+  /* 落ち着き・安心感: 彩度は抑え、明度差でコントラストを出す */
+  --primary:oklch(0.47 0.095 205);
+  --primary-ink:oklch(0.40 0.095 207);
+  --primary-soft:oklch(0.955 0.026 198);
+  --primary-soft-2:oklch(0.89 0.045 198);
+
+  /* -ink は文字用（-bg の上で 4.5:1 以上）。-ok / -warn / -err そのものは、アイコン・枠・塗りに使う */
+  --ok:oklch(0.52 0.105 162);
+  --ok-bg:oklch(0.955 0.038 162);
+  --warn:oklch(0.62 0.11 75);
+  --warn-ink:oklch(0.45 0.10 68);
+  --warn-bg:oklch(0.955 0.045 80);
+  --err:oklch(0.55 0.15 25);
+  --err-ink:oklch(0.50 0.15 25);
+  --err-bg:oklch(0.955 0.04 25);
+  --info:oklch(0.50 0.095 238);
+  --info-bg:oklch(0.955 0.034 235);
+
+  --r-sm:10px; --r:16px; --r-lg:22px; --r-xl:28px;
+  /* 黄金比スケール φ=1.618（10→16→26→42→68→110） */
+  --phi:1.618;
+  --g-xs:10px; --g-sm:16px; --g-md:26px; --g-lg:42px; --g-xl:68px; --g-2xl:110px;
+  /* 黄金比のコンテンツ幅: 本文段は 655px、読み物は 720px */
+  --col:1060px; --col-main:655px; --col-read:720px;
+  /* 影を持つのは主役のパネルだけ（--shadow-lg）。小さな札やボタンには付けない */
+  --shadow-sm:0 1px 2px rgba(20,38,52,.07), 0 2px 6px rgba(20,38,52,.05);
+  --shadow:0 8px 30px -12px rgba(20,38,52,.20), 0 3px 10px rgba(20,38,52,.07);
+  --shadow-lg:0 24px 60px -20px rgba(20,38,52,.26), 0 6px 16px rgba(20,38,52,.09);
+  /* あしらい: 内側ハイライト・テクスチャ */
+  --hi:inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.4);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --dots:radial-gradient(circle at center, oklch(0.72 0.006 225 / .5) 1px, transparent 1.4px);
+  --card-grad:linear-gradient(180deg, oklch(0.995 0.002 225) 0%, var(--surface) 38%);
+}
+
 @theme {
   --font-display: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif;
@@ -18,6 +71,7 @@
   --color-muted: oklch(0.47 0.010 222);
   --color-line: oklch(0.895 0.004 220);
   --color-line-2: oklch(0.80 0.006 220);
+  --color-line-3: oklch(0.62 0.008 220);
 
   --color-primary: oklch(0.47 0.095 205);
   --color-primary-ink: oklch(0.40 0.095 207);
@@ -30,6 +84,7 @@
   --color-warn-ink: oklch(0.45 0.10 68);
   --color-warn-bg: oklch(0.955 0.045 80);
   --color-err: oklch(0.55 0.15 25);
+  --color-err-ink: oklch(0.50 0.15 25);
   --color-err-bg: oklch(0.955 0.04 25);
   --color-info: oklch(0.50 0.095 238);
   --color-info-bg: oklch(0.955 0.034 235);
@@ -47,3 +102,17 @@
   --spacing-g-xl: 68px;
   --spacing-g-2xl: 110px;
 }
+
+/* ページ内リンク・Tab での移動は、ブラウザの標準の動きに任せる（site.js でスクロールを横取りしない）。
+   固定ヘッダー（PCだけ。高さ64px。スマホでは固定しない）の下に、移動先やフォーカスが隠れないよう、上に余白をとる。
+   全ページ共通なので、ページCSS（hub.css / ogp.css）には書かない。各要素に scroll-margin-top を足すと、この余白と二重になる */
+html{scroll-padding-top:var(--g-sm)}
+@media(min-width:761px){html{scroll-padding-top:calc(64px + var(--g-sm))}}
+/* なめらかなスクロールは「動きを減らす」設定では止める */
+@media (prefers-reduced-motion: no-preference){html{scroll-behavior:smooth}}
+
+/* 読み上げだけに使う（画面には出さない）。全ページで使えるよう、ここに置く */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+/* 新しいタブで開くリンクの外部アイコン（NewTab.astro。JS で組み立てる HTML でも同じ class を使えるよう、ここに置く）。
+   文中のリンクでは文字の高さにそろえ、少しだけ離す（ボタンの中では gap が効く） */
+.nt-ic{flex-shrink:0;vertical-align:-.12em;margin-left:.15em}

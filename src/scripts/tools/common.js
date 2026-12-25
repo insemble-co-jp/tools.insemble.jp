@@ -5,6 +5,7 @@
 import "../site.js";
 import "../faq.js";
 import { svg } from "../../lib/icons.js";
+import { announce } from "../copy.js";
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -33,11 +34,12 @@ export function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-/* ボタンの文言を少しのあいだ「〜しました」に変える */
+/* ボタンの文言を少しのあいだ「〜しました」に変える。同じ文言を読み上げにも入れる（ボタンの書き換えだけでは伝わりにくいため） */
 export function flash(btn, text = "コピーしました") {
   if (!btn) return;
   if (!btn._html) btn._html = btn.innerHTML;
   btn.innerHTML = `<span class="copied-ic">${svg("check", 15)}</span>${esc(text)}`;
+  announce(text, /できません/.test(text));
   clearTimeout(btn._t);
   btn._t = setTimeout(() => { btn.innerHTML = btn._html; btn._html = null; }, 1500);
 }
@@ -62,11 +64,16 @@ export async function copyText(text, btn) {
   return true;
 }
 
-/* お知らせ（kind: err / warn / ok / info）。msgs に並べて出す。空の配列で消える */
+/* お知らせ（kind: err / warn / ok / info）。msgs に並べて出す。空の配列で消える
+   画面の表示はここで差し込み、読み上げは最初からページにある欄（copy.js の announce）に入れる。
+   中身と同時に差し込んだ role="status" は読み上げられないことがあるため（エラーがあれば、すぐ読む側の欄へ）。
+   エラー・注意は色とアイコンだけで示さないよう、読み上げ用に「エラー：」「注意：」を添える */
 const MSG_IC = { err: "warn", warn: "warn", ok: "check", info: "info" };
+const MSG_SAY = { err: "エラー：", warn: "注意：" };
 export function showMsgs(box, list) {
   if (!box) return;
-  box.innerHTML = list.map(([kind, text]) => `<p class="msg ${kind}" role="${kind === "err" ? "alert" : "status"}">${svg(MSG_IC[kind] || "info", 15)}<span>${esc(text)}</span></p>`).join("");
+  box.innerHTML = list.map(([kind, text]) => `<p class="msg ${kind}">${svg(MSG_IC[kind] || "info", 15)}<span>${MSG_SAY[kind] ? `<span class="sr-only">${MSG_SAY[kind]}</span>` : ""}${esc(text)}</span></p>`).join("");
+  if (list.length) announce(list.map(([kind, text]) => (MSG_SAY[kind] || "") + text).join(" "), list.some(([kind]) => kind === "err"));
 }
 
 /* −／＋ つきの数字欄：<div class="stepper" data-stepper><button data-step="-1">…<input type="number" min max>…<button data-step="1"> */

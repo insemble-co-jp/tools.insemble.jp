@@ -1,10 +1,17 @@
 ---
 /* よくある質問。回答はすべて HTML に出しておき、JSON-LD（FAQPage）と同じ中身にする
-   開閉とカテゴリの切り替えは src/scripts/faq.js（最初の1問だけ開いておく） */
+   開閉とカテゴリの切り替えは src/scripts/faq.js（最初の1問だけ開いておく）
+   閉じた答えは CSS（.q-a-wrap>div の visibility）で、読み上げと Tab の対象からも外れる */
 import Icon from "./Icon.astro";
 
 interface Props {
-  items: { q: string; a: string; cat?: string; cta?: { label: string; do?: string } }[]; // cta：答えの下に出す、ツールを操作するリンク（ToolPage の Cta と同じ）
+  items: {
+    q: string;
+    a: string;
+    cat?: string;
+    cta?: { label: string; do?: string }; // 答えの下に出す、ツールを操作するリンク（ToolPage の Cta と同じ）
+    link?: { label: string; href: string }; // 答えの中で案内したページへのリンク（例：「insemble tools について」→ /about/）
+  }[];
   cats?: boolean; // カテゴリの絞り込みを出す
 }
 const { items, cats = false } = Astro.props;
@@ -12,8 +19,8 @@ const catList = cats ? ["すべて", ...new Set(items.map((f) => f.cat))] : [];
 ---
 <div>
   {cats && (
-    <div class="chips" style="margin-bottom:6px">
-      {catList.map((c, i) => <button type="button" class={"chip" + (i === 0 ? " on" : "")} data-faq-cat={c}>{c}</button>)}
+    <div class="chips" style="margin-bottom:6px" role="group" aria-label="質問の種類で絞り込む">
+      {catList.map((c, i) => <button type="button" class={"chip" + (i === 0 ? " on" : "")} aria-pressed={i === 0 ? "true" : "false"} data-faq-cat={c}>{c}</button>)}
     </div>
   )}
   <div class="faq" data-faq>
@@ -26,7 +33,11 @@ const catList = cats ? ["すべて", ...new Set(items.map((f) => f.cat))] : [];
           <Icon name="chevron" size={18} class="q-chev" />
         </button>
         <div class="q-a-wrap" id={`faq-a-${i}`}>
-          <div><p class="q-a">{f.a}</p>{f.cta && <a class="more-link q-cta" href="#tool" data-tool-do={f.cta.do}>{f.cta.label}<Icon name="arrow" size={15} /></a>}</div>
+          <div>
+            <p class="q-a">{f.a}</p>
+            {f.cta && <a class="more-link q-cta" href="#tool" data-tool-do={f.cta.do}>{f.cta.label}<Icon name="arrow" size={15} /></a>}
+            {f.link && <a class="more-link q-cta" href={f.link.href}>{f.link.label}<Icon name="arrow" size={15} /></a>}
+          </div>
         </div>
       </div>
     ))}

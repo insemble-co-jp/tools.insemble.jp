@@ -22,6 +22,8 @@ const image = ogImage ?? new URL("/og-image.png", Astro.site).href;
 // タグの中身を変えると、public/.htaccess の CSP のハッシュとずれる（Report-Only なので警告が出るだけ。直し方は README）
 // Clarity の録画では、入れたURLとチェック結果を data-clarity-mask で伏せ字にしている（ogp/index.astro・index.astro）
 const useTags = import.meta.env.PROD;
+// 読み上げ用の欄（body の最後。画面には出さない）：「コピーしました」やエラーなどの文言を、src/scripts/copy.js の announce() で入れる。
+// 中身と同時に差し込んだ role="status" は読み上げられないことがあるため、最初から空の欄を1つずつ置いておく（#sr-status＝ふつう／#sr-alert＝エラー）
 ---
 <!doctype html>
 <html lang="ja">
@@ -76,5 +78,7 @@ const useTags = import.meta.env.PROD;
   </head>
   <body>
     <div class="app-root"><slot /></div>
+    <div class="sr-only" id="sr-status" role="status"></div>
+    <div class="sr-only" id="sr-alert" role="alert"></div>
   </body>
 </html>

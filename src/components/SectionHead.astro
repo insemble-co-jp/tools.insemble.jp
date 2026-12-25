@@ -1,4 +1,5 @@
 ---
+/* id はページ内リンクの移動先。固定ヘッダーの分は html の scroll-padding-top（global.css）で空けるので、ここでは足さない */
 interface Props {
   kicker?: string;
   title: string;
@@ -7,7 +8,7 @@ interface Props {
 }
 const { kicker, title, sub, id } = Astro.props;
 ---
-<div id={id} class="reveal" style="margin-bottom:42px;scroll-margin-top:88px">
+<div id={id} class="reveal" style="margin-bottom:var(--g-lg)">
   {kicker && <div class="kicker">{kicker}</div>}
   <h2 class="sec-title">{title}</h2>
   {sub && <p class="sec-sub">{sub}</p>}
