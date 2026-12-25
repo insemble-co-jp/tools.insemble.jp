@@ -4,6 +4,7 @@
    読み取りは src/lib/pdf-extract.js（pdf.js は PDF を選んだときに初めて読み込む）
    =========================================================== */
 import { $, $$, esc, svg, download, copyText, showMsgs, safeName, flash, sampleFile, SAMPLE_ERR } from "./common.js";
+import { announce } from "../copy.js";
 import { makeZip } from "../../lib/zip.js";
 
 const MAX_MB = 300;
@@ -14,6 +15,8 @@ const el = {
   drop: $("#pdf-drop"),
   file: $("#pdf-file"),
   pass: $("#pdf-pass"),
+  passInp: $("#pdf-pass-inp"),
+  passErr: $("#pdf-pass-err"),
   pickMsgs: $("#pdf-pick-msgs"),
   opening: $("#pdf-opening"),
   name: $("#pdf-name"),
@@ -39,6 +42,23 @@ let view = null;        // いま見ている結果（text / images / pages）
 const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(b / 1024)) + "KB");
 const pad = (n) => String(n).padStart(Math.max(2, String(state?.pages || 0).length), "0");
 const objUrl = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+
+/* 読み上げ：ページに1つだけある、いつも出ている欄（Base.astro の #sr-status。copy.js の announce）に入れる。同じ文は続けて読まない。
+   進み具合は「〜しています…」の区切りごとに1回だけ伝え、1ページごとの数は伝えない（読み上げがあふれないように）。
+   空の文は読まず、次に同じ文が来たら読むようにするだけ。showMsgs のお知らせは、showMsgs が読み上げにも入れる */
+let said = "";
+function say(text) {
+  if (text === said) return;
+  said = text;
+  announce(text);
+}
+
+/* パスワード欄の下に、理由を文字で出す（空にすると消える）。欄には aria-describedby で結んである */
+function passError(text) {
+  el.passErr.textContent = text;
+  if (text) el.passInp.setAttribute("aria-invalid", "true");
+  else el.passInp.removeAttribute("aria-invalid");
+}
 
 /* ---------- ファイルを受け取る ---------- */
 // ページのどこに落としても、ブラウザがPDFを開いてこのページから離れないようにする
@@ -66,6 +86,7 @@ $("#pdf-sample")?.addEventListener("click", async (e) => {
     if (state) await run("text");
   } catch (err) {
     showMsgs(el.pickMsgs, [["err", SAMPLE_ERR]]);
+    say("");
   } finally {
     b.disabled = false;
   }
@@ -79,6 +100,8 @@ function showOpening(on) {
   el.opening.hidden = !busyNow;
   el.file.disabled = busyNow;
   el.drop.setAttribute("aria-busy", String(busyNow));
+  if (on) say("PDFを開いています…");
+  else if (!busyNow && said === "PDFを開いています…") say(""); // 開けなかったとき（開けたときは open() が「開きました」に変えている）
 }
 
 async function take(file, many = false) {
@@ -117,19 +140,25 @@ async function open(file, data, password, many = false) {
     el.pick.hidden = true;
     el.work.hidden = false;
     el.pass.hidden = true;
+    passError("");
     const notes = [];
     if (many) notes.push(["info", "PDFは1つずつ読み取るため、最初のファイルを開きました。ほかのファイルは「別のPDFにする」を押してから選んでください。"]);
     if (doc.numPages > 150) notes.push(["info", `${doc.numPages}ページあるPDFです。「ページを画像化」と「全部まとめてZIP」は時間がかかるため、必要なものから順に取り出すのがおすすめです。`]);
     showMsgs(el.msgs, notes);
+    // 読み上げは「開きました」とお知らせをまとめて1回に（あとから入れたほうが読まれる）
+    say([`PDFを開きました（${doc.numPages}ページ）。取り出すものを選んでください。`, ...notes.map((x) => x[1])].join(" "));
   } catch (e) {
     if (lib && e instanceof lib.PdfPasswordError) {
       el.pass.hidden = false;
       el.pass._pending = { file, data, many };
-      const inp = $("input", el.pass);
-      inp.value = "";
-      inp.setAttribute("aria-invalid", String(e.wrong));
-      showMsgs(el.pickMsgs, e.wrong ? [["err", "パスワードが合っていません。大文字・小文字のちがいも確かめて、もう一度入れてください。"]] : []);
-      inp.focus();
+      el.passInp.value = "";
+      // 合わなかった理由は、欄のすぐ下に文字で出す（欄に移ったとき、説明として読み上げられる）。
+      // Enter で送ってすでに欄にいるときは、欄に移り直さないので、お知らせで伝える
+      const msg = e.wrong ? "パスワードが合っていません。大文字・小文字のちがいも確かめて、もう一度入れてください。" : "";
+      passError(msg);
+      showMsgs(el.pickMsgs, []);
+      if (msg && document.activeElement === el.passInp) announce(msg, true);
+      else el.passInp.focus();
     } else if (e?.name === "InvalidPDFException") {
       showMsgs(el.pickMsgs, [["err", "PDFの中身が壊れていて、開けませんでした。元のアプリでPDFを書き出し直すか、送り主にもう一度送ってもらってから、お試しください。"]]);
     } else if (!lib) {
@@ -146,9 +175,20 @@ async function open(file, data, password, many = false) {
 el.pass.addEventListener("submit", (e) => {
   e.preventDefault();
   const p = el.pass._pending;
-  const pw = $("input", el.pass).value;
-  if (p && pw) open(p.file, p.data, pw, p.many);
+  const pw = el.passInp.value;
+  if (!pw) {
+    const msg = "パスワードを入れてから「開く」を押してください。";
+    passError(msg);
+    // 欄に移れば説明として読まれる。すでに欄にいる（Enter で送った）ときは、お知らせで伝える
+    if (document.activeElement === el.passInp) announce(msg, true);
+    else el.passInp.focus();
+    return;
+  }
+  passError("");
+  if (p && !openingN) open(p.file, p.data, pw, p.many);
 });
+// 入れ直し始めたら、前の「合っていません」は消す
+el.passInp.addEventListener("input", () => { if (el.passErr.textContent) passError(""); });
 
 /* ---------- 取り出す ---------- */
 function setBusy(on, text = "") {
@@ -162,8 +202,19 @@ function setBusy(on, text = "") {
 function progress(text, done, total) {
   el.progT.textContent = text;
   el.progBar.style.width = total ? `${Math.round((done / total) * 100)}%` : "0%";
+  say(text.replace(/\s*\d+\s*\/\s*\d+.*$/, "")); // 「文字を読み取っています…」の区切りごとに1回だけ
 }
-el.cancel.addEventListener("click", () => { cancelled = true; el.progT.textContent = "中止しています…"; });
+el.cancel.addEventListener("click", () => { cancelled = true; el.progT.textContent = "中止しています…"; say("中止しています…"); });
+
+/* 取り出し終わったことを伝える（結果の見出しと同じ数） */
+function sayView(verb) {
+  if (view === "text") {
+    const n = state.text.reduce((s, x) => s + (x ? x.replace(/\s/g, "").length : 0), 0);
+    say(n ? `テキスト ${state.text.length}ページ分を${verb}` : "文字が見つかりませんでした");
+  }
+  if (view === "images") say(state.images.length ? `画像 ${state.images.length}枚を${verb}` : "取り出せる画像が見つかりませんでした");
+  if (view === "pages") say(`ページ画像 ${state.pageImgs.filter((p) => !p.failed).length}枚を${verb}`);
+}
 class Cancelled extends Error {}
 const check = () => { if (cancelled) throw new Cancelled(); };
 
@@ -218,7 +269,9 @@ async function setImageFormat(fmt) {
     }
     state.imgFormat = fmt;
     drawImages();
+    say(fmt === "jpeg" ? "保存の形式をJPEGにしました" : "保存の形式をPNGにしました");
   } catch (e) {
+    say("");
     if (e instanceof Cancelled) showMsgs(el.msgs, [["info", "中止しました。保存の形式はPNGのままです。"]]);
     else showMsgs(el.msgs, [["err", "JPEGに変換できませんでした。お手数ですが、PNGのまま保存してください。"]]);
   } finally {
@@ -253,7 +306,9 @@ async function run(kind) {
     if (kind === "pages") await getPages();
     view = kind;
     draw();
+    sayView("取り出しました");
   } catch (e) {
+    say("");
     if (e instanceof Cancelled) showMsgs(el.msgs, [["info", "中止しました。もう一度押すと、最初からやり直します。"]]);
     else showMsgs(el.msgs, [["err", "取り出している途中で問題が起きました。ページを読み込み直して、もう一度お試しください。"]]);
   } finally {
@@ -283,7 +338,9 @@ async function runZip() {
     updateActs();
     if (!view) { view = "text"; draw(); }
     showMsgs(el.msgs, [["ok", `ZIPを保存しました。テキスト${text.length}ページ分・画像${images.length}枚・ページ画像${pages.filter((p) => !p.failed).length}枚が入っています。`]]);
+    say(""); // できたことは、上のお知らせ（showMsgs）が読み上げにも入れる
   } catch (e) {
+    say("");
     if (e instanceof Cancelled) showMsgs(el.msgs, [["info", "中止しました。ZIPはまだ保存していません。もう一度「全部まとめてZIP」を押すと、テキスト・画像・ページ画像のうち取り出し終わったものはそのまま使い、残りから進めます。"]]);
     else showMsgs(el.msgs, [["err", "ZIPを作れませんでした。ページ数が多いPDFでは、テキストだけ・画像だけのように分けて保存すると、うまくいくことがあります。"]]);
   } finally {
@@ -294,7 +351,7 @@ async function runZip() {
 
 el.acts.forEach((b) => b.addEventListener("click", () => {
   const k = b.dataset.act;
-  if (state?.[k === "text" ? "text" : k === "images" ? "images" : "pageImgs"]) { view = k; draw(); updateActs(); }
+  if (state?.[k === "text" ? "text" : k === "images" ? "images" : "pageImgs"]) { view = k; draw(); updateActs(); sayView("表示しています"); }
   else run(k);
 }));
 el.zip.addEventListener("click", runZip);
@@ -464,6 +521,7 @@ el.reset.addEventListener("click", () => {
   showMsgs(el.msgs, []);
   showMsgs(el.pickMsgs, []);
   updateActs();
+  say("");
   el.file.focus();
 });
 el.out._empty = el.out.innerHTML;

@@ -5,8 +5,10 @@ import ToolPage from "../../layouts/ToolPage.astro";
 import Icon from "../../components/Icon.astro";
 import { SAMPLES } from "../../data/samples.js";
 
-/* 見本（npm run samples で作る）。1ページ目の文字は、はじめの数行だけ見せる */
+/* 見本（npm run samples で作る）。1ページ目の文字は、はじめの数行だけ見せる
+   画像の AVIF（sample-*.avif）は、同じ名前の WebP から sharp で書き出したもの。npm run samples で WebP を作り直したら、AVIF も作り直す */
 const SP = SAMPLES.pdf;
+const avif = (src: string) => src.replace(/\.webp$/, ".avif");
 /* 見本のチラシから取り出した画像の説明（samples.js は npm run samples で作り直すので、alt はページ側に持つ） */
 const SP_ALT = ["棚に並んだ色とりどりのうつわのイラスト", "会場までの地図のイラスト"];
 const SP_TEXT = SP.text[0].split("\n").slice(0, 6).join("\n");
@@ -62,7 +64,7 @@ const SCENES = {
   sub="文字・画像・ページ画像を取り出して、まとめてZIPで保存できます。ファイルはどこにも送りません。"
   meta={[["check", "端末内で処理"], ["check", "ファイルは送信しません"]]}
   steps={[
-    { t: "PDFを選ぶ", d: "パソコンならPDFを枠の中にドラッグ＆ドロップ、スマホなら「ファイルを選択」から選んでください。" },
+    { t: "PDFを選ぶ", d: "「PDFを選ぶ」を押して、PDFを選んでください。パソコンなら、枠の中にドラッグ＆ドロップしても開けます。" },
     { t: "取り出すものを選ぶ", d: "「テキストを抽出」「画像を抽出」「ページを画像化」のうち、欲しいものを押すと、取り出した中身がその場で一覧になります。" },
     { t: "まとめて持ち出す", d: "文字はコピーか .txt で、画像は1枚ずつ保存できます。「全部まとめてZIP」を押すと、すべてを種類ごとのフォルダに分けて一度に保存します。" },
   ]}
@@ -87,26 +89,29 @@ const SCENES = {
       ]
     ]
   }}
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel pdfx" id="pdfx">
-    <!-- 1. ファイルを選ぶ -->
+    <!-- 読み上げ（進み具合・取り出した結果・お知らせ）は、ページに1つだけある欄（Base.astro の #sr-status）に入れる。
+         隠れる欄の中の role="status" は読まれないことがあるため、この中には置かない -->
+    <!-- 1. ファイルを選ぶ（スマホでは選ぶのが先。ドロップは添えるだけ） -->
     <div class="pdfx-pick" data-stage="pick">
       <label class="drop mid" id="pdf-drop">
         <input type="file" id="pdf-file" accept="application/pdf,.pdf" />
         <span class="drop-ic"><Icon name="upload" size={26} /></span>
-        <span class="drop-t">PDFをここにドロップ</span>
-        <span class="drop-d">または</span>
-        <span class="btn btn-primary btn-lg"><Icon name="file" size={17} />ファイルを選択</span>
+        <span class="btn btn-primary btn-lg"><Icon name="file" size={17} />PDFを選ぶ</span>
+        <span class="drop-d">ここにドロップしても開けます</span>
       </label>
-      <form class="pdfx-pass" id="pdf-pass" hidden>
-        <label class="fld">
-          <span class="fld-l">このPDFを開くには、パスワードが必要です</span>
-          <input class="inp" type="password" autocomplete="off" placeholder="パスワード" />
-        </label>
-        <button class="btn btn-primary" type="submit">開く</button>
+      <form class="pdfx-pass" id="pdf-pass" hidden novalidate>
+        <label class="fld-l" for="pdf-pass-inp">このPDFを開くには、パスワードが必要です</label>
+        <div class="pdfx-pass-row">
+          <input class="inp" id="pdf-pass-inp" type="password" autocomplete="off" aria-describedby="pdf-pass-err" />
+          <button class="btn btn-primary" type="submit">開く</button>
+        </div>
+        <!-- 空のまま押したとき・合わないときに、理由を文字で出す（欄の説明として読み上げる） -->
+        <p class="pdfx-err" id="pdf-pass-err"></p>
       </form>
-      <p class="prog" id="pdf-opening" hidden><span class="spin dark" aria-hidden="true"></span><span role="status">PDFを開いています…</span></p>
+      <p class="prog" id="pdf-opening" hidden><span class="spin dark" aria-hidden="true"></span><span>PDFを開いています…</span></p>
       <div class="msgs" id="pdf-pick-msgs"></div>
 
       <!-- 見本：PDFを入れる前から、取り出したものを見せる（入れると、この欄ごと隠れる） -->
@@ -117,20 +122,22 @@ const SCENES = {
           <button type="button" class="btn btn-ghost btn-sm sample-try" id="pdf-sample" data-src={SP.src} data-name={SP.name}><Icon name="play" size={15} />この見本で試す</button>
         </div>
         <div class="sample-body pdfx-sample">
+          <!-- 見出しは「ページ画像」と「2枚」の2つのまとまりで折り返す（語の途中で切らない） -->
           <div class="pdfx-sc">
-            <p class="pdfx-sc-h"><Icon name="text" size={16} />テキスト<b>{SP.pageCount}</b>ページ分</p>
+            <p class="pdfx-sc-h"><Icon name="text" size={16} /><span>テキスト</span><span><b>{SP.pageCount}</b>ページ分</span></p>
             <div class="pdfx-txt">{SP_TEXT}</div>
           </div>
+          <!-- 見本の画像は、PC では最初の画面に入るので lazy にしない（小さいので、スマホで先に読んでも負担はわずか） -->
           <div class="pdfx-sc">
-            <p class="pdfx-sc-h"><Icon name="image" size={16} />画像<b>{SP.images.length}</b>枚</p>
+            <p class="pdfx-sc-h"><Icon name="image" size={16} /><span>画像</span><span><b>{SP.images.length}</b>枚</span></p>
             <div class="pdfx-sc-row">
-              {SP.images.map((im, i) => <div class="pdfx-thumb"><img src={im.src} width={im.w} height={im.h} alt={`見本のチラシから取り出した${SP_ALT[i] ?? "画像" + (i + 1)}`} loading="lazy" decoding="async" /></div>)}
+              {SP.images.map((im, i) => <div class="pdfx-thumb"><picture><source type="image/avif" srcset={avif(im.src)} /><img src={im.src} width={im.w} height={im.h} alt={`見本のチラシから取り出した${SP_ALT[i] ?? "画像" + (i + 1)}`} decoding="async" /></picture></div>)}
             </div>
           </div>
           <div class="pdfx-sc">
-            <p class="pdfx-sc-h"><Icon name="pages" size={16} />ページ画像<b>{SP.pages.length}</b>枚</p>
+            <p class="pdfx-sc-h"><Icon name="pages" size={16} /><span>ページ画像</span><span><b>{SP.pages.length}</b>枚</span></p>
             <div class="pdfx-sc-row">
-              {SP.pages.map((pg, i) => <div class="pdfx-thumb page"><img src={pg.src} width={pg.w} height={pg.h} alt={`見本のチラシの${i + 1}ページ目`} loading="lazy" decoding="async" /></div>)}
+              {SP.pages.map((pg, i) => <div class="pdfx-thumb page"><picture><source type="image/avif" srcset={avif(pg.src)} /><img src={pg.src} width={pg.w} height={pg.h} alt={`見本のチラシの${i + 1}ページ目`} decoding="async" /></picture></div>)}
             </div>
           </div>
         </div>
@@ -157,7 +164,7 @@ const SCENES = {
 
       <div class="prog" id="pdf-prog" hidden>
         <span class="spin dark" aria-hidden="true"></span>
-        <span id="pdf-prog-t" role="status"></span>
+        <span id="pdf-prog-t"></span>
         <span class="prog-bar"><i></i></span>
         <button type="button" class="btn btn-ghost btn-sm" id="pdf-cancel">中止</button>
       </div>
@@ -182,9 +189,13 @@ const SCENES = {
   @media(max-width:560px){.pdfx{padding:var(--g-sm)}}
   .pdfx-pick{display:flex;flex-direction:column;gap:var(--g-sm)}
   .pdfx-pick .sample{margin-top:var(--g-xs)}
-  .pdfx-pass{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
-  .pdfx-pass .fld{flex:1;min-width:220px}
+  .pdfx-pass{display:flex;flex-direction:column;gap:6px}
+  .pdfx-pass-row{display:flex;gap:10px;flex-wrap:wrap}
+  .pdfx-pass-row .inp{flex:1;min-width:200px;width:auto}
   .pdfx-pass .btn{min-height:48px}
+  /* 入力の誤り（色だけにせず、文字で出す） */
+  .pdfx-err{font-size:14px;font-weight:700;line-height:1.6;color:var(--err)}
+  .pdfx-err:empty{display:none}
   .pdfx-work{display:flex;flex-direction:column;gap:var(--g-sm)}
   .pdfx-file{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:var(--g-sm);border-bottom:1px solid var(--line)}
   .pdfx-file-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--primary-ink);background:var(--primary-soft);flex-shrink:0}
@@ -196,7 +207,8 @@ const SCENES = {
   /* 見本：左に文字、右に画像とページ画像。スマホでは文字の下に2つを並べる */
   .pdfx-sample{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:var(--g-sm)}
   .pdfx-sc{display:flex;flex-direction:column;gap:8px;min-width:0}
-  .pdfx-sc-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink)}
+  .pdfx-sc-h{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;font-weight:700;font-size:14px;color:var(--ink)}
+  .pdfx-sc-h span{white-space:nowrap}
   .pdfx-sc-h svg{color:var(--primary)}
   .pdfx-sc-h b{font-family:var(--font-display);font-size:17px;margin:0 1px}
   .pdfx-sample .pdfx-txt{font-size:14px;line-height:1.7;max-height:none;overflow:hidden;flex:1}
@@ -225,6 +237,7 @@ const SCENES = {
   .pdfx-thumb{aspect-ratio:1/1;display:grid;place-items:center;background:var(--paper) repeating-conic-gradient(oklch(0.93 0.003 225) 0 25%,transparent 0 50%) 50%/16px 16px;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
   .pdfx-thumb.page{aspect-ratio:1/1.3;background:var(--paper)}
   .pdfx-thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .pdfx-thumb picture{display:contents} /* 見本の <picture>：中の img を、これまでどおり枠いっぱいに収める */
   .pdfx-cap{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted)}
   .pdfx-cap .icon-btn{width:36px;height:36px}
 </style>

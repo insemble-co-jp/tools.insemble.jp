@@ -14,7 +14,7 @@ const FAQ = [
   { q: "写真は何枚まで入れられますか？", a: "1つの台帳に300枚まで入れられます。1枚の大きさは50MBまでです。それより多いときは、工区や日付ごとに台帳を分けて作ってください。" },
   { q: "撮影日時はどうやって決まりますか？", a: "スマホやデジカメの写真（JPEG）には、撮影日時が写真の中に記録されています。それを読み取って、古い順に並べます。LINEやチャットで送られてきた写真、スクリーンショット、PNGには撮影日時が入っていないことが多く、そのときはファイルの日時を使い、一覧に「ファイルの日時」と表示します。日時は1枚ずつ直せます。" },
   { q: "写真台帳はPDFやExcelで出せますか？", a: "PDFでは出せます。「印刷・PDF保存」を押すと印刷の画面が開くので、送り先（プリンター）で「PDFに保存」を選んでください（Safariでは、印刷の画面の「PDF」から保存します）。A4縦に、写真と説明を3枚ずつ、または写真を6枚ずつ並べます。写真入りのExcelでは、いまは出せません。番号・撮影日・場所・説明の一覧は、CSV（Excelで開ける表）で保存できます。工事の電子納品の決まった形式（フォルダ構成や管理ファイルのXML）、電子小黒板には対応していません。" },
-  { q: "写真のファイル名をそろえられますか？", a: "そろえられます。「写真をZIPで保存」を押すと、元の写真の名前を「001_20261118_1階廊下.jpg」（番号_撮影日_場所）の形に付け直して、ZIPにまとめます。写真そのものは縮めず、元のまま入ります。番号と名前の対応は、ZIPの中の「一覧.csv」で確かめられます。写真の合計が500MBを超えるときは、500MBずつ複数のZIPに分けて保存します。" },
+  { q: "写真のファイル名をそろえられますか？", a: "そろえられます。「写真をZIPで保存」を押すと、元の写真の名前を「001_20261118_1階廊下.jpg」（番号_撮影日_場所）の形に付け直して、ZIPにまとめます。写真そのものは縮めず、元のまま入ります。そのため、スマホで撮った写真に撮影した場所（位置情報）が記録されていれば、ZIPの写真にもそのまま残ります。社外に渡すときは気をつけてください（印刷・PDFの台帳は縮めた写真を使うので、位置情報は入りません）。番号と名前の対応は、ZIPの中の「一覧.csv」で確かめられます。写真の合計が500MBを超えるときは、500MBずつ複数のZIPに分けて保存します。" },
   { q: "iPhoneの写真（HEIC）は使えますか？", a: "Safariなら使えます。ChromeなどほかのブラウザではHEICを開けないことがあるので、iPhoneの「設定」→「カメラ」→「フォーマット」で「互換性優先」を選んで撮るか、JPEGに書き出してから入れてください。" },
 ];
 
@@ -67,7 +67,7 @@ const SAMPLE = [
   sub={["写真を入れると、撮影日時の順に並びます。", "場所と説明を書き足せば、A4の写真台帳を印刷・PDFにできます。"]}
   meta={[["check", "端末内で処理"], ["check", "写真は送信しません"]]}
   steps={[
-    { t: "写真を入れる", d: "写真をまとめてドロップするか、タップして選びます（300枚まで）。撮影日時を読み取って、古い順に並べます。" },
+    { t: "写真を入れる", d: "「写真を選ぶ」から、写真をまとめて選びます（300枚まで。パソコンなら、枠にドロップしても入れられます）。撮影日時を読み取って、古い順に並べます。" },
     { t: "場所と説明を書く", d: "1枚ずつ書くか、「説明をまとめて入れる」にExcelの2列（場所・部位／説明）を貼り付けます。順番は↑↓で入れ替えられます。" },
     { t: "台帳にする", d: "「印刷・PDF保存」で、A4に3枚または6枚ずつ並べた写真台帳を刷れます。名前を付け直した写真のZIPや、一覧のCSVも保存できます。" },
   ]}
@@ -80,23 +80,23 @@ const SAMPLE = [
   ]}
   relatedSub="商品や名刺を並べて撮った写真を1枚ずつに切り出したいときは画像ばらし屋、工程を表にしたいときはスケジュール→Excelメーカーが使えます。"
   guide={{
-    toc: "台帳づくりのコツ",
-    title: "写真台帳を早く、見やすく作るコツ",
+    toc: "写真台帳とは・コツ",
+    title: "写真台帳とは・早く見やすく作るコツ",
     items: [
-      {
-        h: "撮る前に、カメラの日時と撮る順番をそろえておく",
-        p: [
-          "写真台帳は、撮影日時の順に並べるのがいちばん早くまとまります。スマホやデジカメの日付と時刻が合っているかを、現場に入る前に確かめておくと、あとで並べ直す手間がなくなります。",
-          "同じ場所は「施工前 → 施工中 → 施工後」の順に続けて撮っておくと、台帳でも前後が並び、見る人が比べやすくなります。写真をLINEやチャットで集めると撮影日時が消えることがあるので、できれば元の写真をまとめて受け取ってください。",
-        ],
-      },
       {
         h: "写真台帳とは：載せる項目と、説明の書き方",
         p: [
           "写真台帳とは、撮った写真を、撮影日・撮影した場所・説明と一緒に1枚ずつ並べた記録です。「いつ・どこを・どんな状態で撮ったか」を、写真を見ていない人にも分かるようにするために作ります。「写真帳」「写真報告書」と呼ぶこともあり、工事の完了報告や設備の点検報告、物件の入居・退去時の状態、備品の管理などで使われます。",
           "工事で作るものは「工事写真台帳」と呼ばれ、施工前・施工中・施工後の様子や、完成すると見えなくなる部分（配管や下地など）を写真で残し、工事が正しく行われたことを発注者に示すために出します。公共工事などでは、発注者が写真の撮り方・まとめ方の基準や電子納品の形式を決めていることがあり、そのときは指定の書式に合わせます。このツールの台帳は、書式の決まりがない報告や、社内・お客様向けの記録に向いています。",
-          "載せる項目は、写真・番号・撮影日・場所（部位）・説明が基本です。表題（工事名など）と作成者も入れておくと、あとから探しやすくなります。説明には、どこを撮ったか（例：3階 機械室）と、何がどうなっているか（例：冷媒配管 保温施工後）を分けて書くと、見る人に伝わりやすくなります。このツールでも「場所・部位」と「説明」の欄を分けています。",
+          "載せる項目は、写真・番号・撮影日・場所（部位）・説明が基本です。表題（工事名など）と作成者も入れておくと、あとから探しやすくなります。説明には、どこを撮ったか（例：3階 機械室）と、何がどうなっているか（例：冷媒配管 保温施工後）を分けて書くと、見る人に伝わりやすくなります。このツールでも「場所・部位」と「説明」の欄を分けています。説明は短いほど読みやすく、1ページに6枚並べる台帳では、約75字を超えた分が紙で切れます。",
           "写真が多いときは、Excelで「場所・部位」「説明」の2列を写真の順に作ってから、「説明をまとめて入れる」に貼り付けるのが早道です。説明のない写真を飛ばしたいときは、その行を空けておきます。台帳は印刷する前に、プレビューで写真と説明がずれていないかを確かめてください。",
+        ],
+      },
+      {
+        h: "撮る前に、カメラの日時と撮る順番をそろえておく",
+        p: [
+          "写真台帳は、撮影日時の順に並べるのがいちばん早くまとまります。スマホやデジカメの日付と時刻が合っているかを、現場に入る前に確かめておくと、あとで並べ直す手間がなくなります。",
+          "同じ場所は「施工前 → 施工中 → 施工後」の順に続けて撮っておくと、台帳でも前後が並び、見る人が比べやすくなります。写真をLINEやチャットで集めると撮影日時が消えることがあるので、できれば元の写真をまとめて受け取ってください。",
         ],
       },
     ],
@@ -108,29 +108,24 @@ const SAMPLE = [
     ],
     btns: [["写真管理・報告書のツール制作を相談する", "https://www.insemble.co.jp/contact"]],
   }}
-  updated="2026-12-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel">
+    <!-- 読み上げ（読み込み・ZIPの進み具合、枚数、お知らせ）は、ページに1つだけある欄（Base.astro の #sr-status）に入れる。
+         隠れる欄の中の role="status" は読まれないことがあるため、この中には置かない -->
     <div class="tp-split">
       <div class="tp-in">
-        <label class="fld">
-          <span class="fld-l">台帳の表題<span class="fld-hint">任意</span></span>
-          <input type="text" class="inp" id="pl-title" maxlength="100" placeholder="例：〇〇ビル 空調設備更新工事" autocomplete="off" />
-        </label>
-        <label class="fld">
-          <span class="fld-l">会社名・作成者<span class="fld-hint">任意</span></span>
-          <input type="text" class="inp" id="pl-by" maxlength="100" placeholder="例：〇〇設備 山田" autocomplete="off" />
-        </label>
+        <!-- 最初にやること（写真を入れる）をいちばん上に。スマホでは選ぶのが先で、ドロップは添えるだけ。表題・作成者は写真のあとで書けばよい -->
         <label class="drop sm" id="pl-drop">
           <input type="file" id="pl-file" accept="image/*" multiple />
           <span class="drop-ic"><Icon name="upload" size={22} /></span>
-          <span class="drop-t">写真をここにドロップ</span>
-          <span class="drop-d">または、タップして選ぶ（まとめて300枚まで）</span>
+          <span class="btn btn-primary btn-lg"><Icon name="image" size={17} />写真を選ぶ</span>
+          <span class="drop-d">まとめて300枚まで。ここにドロップしても入れられます</span>
         </label>
         <!-- 読み込み・ZIP作成の進み具合（写真が0枚のときも見えるように、置き場のすぐ下に置く） -->
         <div class="prog" id="pl-prog" hidden>
           <span class="spin dark" aria-hidden="true"></span>
-          <span id="pl-prog-t" role="status"></span>
+          <span id="pl-prog-t"></span>
           <span class="prog-bar"><i></i></span>
         </div>
         <div class="msgs" id="pl-msgs"></div>
@@ -150,6 +145,14 @@ const SAMPLE = [
             </div>
           </div>
         </div>
+        <label class="fld">
+          <span class="fld-l">台帳の表題<span class="fld-hint">任意</span></span>
+          <input type="text" class="inp" id="pl-title" maxlength="100" placeholder="例：〇〇ビル 空調設備更新工事" autocomplete="off" />
+        </label>
+        <label class="fld">
+          <span class="fld-l">会社名・作成者<span class="fld-hint">任意</span></span>
+          <input type="text" class="inp" id="pl-by" maxlength="100" placeholder="例：〇〇設備 山田" autocomplete="off" />
+        </label>
         <details class="more">
           <summary><Icon name="chevron" size={16} />説明をまとめて入れる（任意）</summary>
           <div class="more-body">
@@ -190,27 +193,29 @@ const SAMPLE = [
         <div class="pl-work" id="pl-work" hidden>
           <div class="out-head">
             <div>
-              <p class="out-t" id="pl-out-t" role="status"></p>
+              <p class="out-t" id="pl-out-t"></p>
               <p class="out-d" id="pl-out-d"></p>
             </div>
             <div class="acts">
               <button type="button" class="btn btn-primary" id="pl-print"><Icon name="print" size={17} />印刷・PDF保存</button>
-              <button type="button" class="btn btn-ghost" id="pl-zip"><Icon name="zip" size={16} />写真をZIPで保存</button>
+              <button type="button" class="btn btn-ghost" id="pl-zip" aria-describedby="pl-zip-note"><Icon name="zip" size={16} />写真をZIPで保存</button>
               <button type="button" class="btn btn-ghost" id="pl-csv"><Icon name="download" size={16} />一覧をCSVで保存</button>
               <button type="button" class="btn btn-ghost" id="pl-reset"><Icon name="reset" size={15} />リセット</button>
             </div>
           </div>
+          <!-- ZIP は元の写真のまま入れる（Exif は消さない）。人に渡す前に気づけるよう、ボタンの近くに一行だけ -->
+          <p class="pl-note" id="pl-zip-note">写真のZIPには元の写真をそのまま入れるので、撮影場所（位置情報）などの記録も残ります。</p>
           <ol class="pl-list" id="pl-list" aria-label="台帳に並べる写真"></ol>
           <!-- 一覧の下：説明を書き終えたところで、次にやること（写真を足す／台帳にする）が目に入るように -->
           <div class="pl-next">
-            <label class="pl-add" id="pl-add-drop" tabindex="0" role="button" aria-label="写真を追加する（ファイルを選ぶか、ここにドロップ）">
-              <input type="file" id="pl-add-file" accept="image/*" multiple tabindex="-1" />
+            <button type="button" class="pl-add" id="pl-add-drop">
               <Icon name="plus" size={18} />
-              <span><b>写真を追加</b><small>ここにドロップするか、押して選ぶ</small></span>
-            </label>
+              <span><b>写真を追加</b><small>押して選ぶか、ここにドロップ</small></span>
+            </button>
+            <input type="file" id="pl-add-file" accept="image/*" multiple hidden />
             <button type="button" class="btn btn-primary btn-lg" id="pl-print2"><Icon name="print" size={18} />台帳を印刷・PDF保存</button>
           </div>
-          <p class="pl-saved" id="pl-saved" role="status"></p>
+          <p class="pl-saved" id="pl-saved"></p>
         </div>
       </div>
     </div>
@@ -259,12 +264,18 @@ const SAMPLE = [
   .pl-f{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center;gap:8px}
   .pl-l{font-size:14px;font-weight:700;color:var(--ink-2)}
   .pl-file{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  /* 日時の形の誤り・台帳の枠に入りきらない説明（色だけにせず、文字で出す。空のときは出さない） */
+  .pl-err,.pl-over{font-size:13.5px;font-weight:700;line-height:1.6}
+  .pl-err{color:var(--err)}
+  .pl-over{color:var(--warn-ink)}
+  .pl-err:empty,.pl-over:empty{display:none}
+  .pl-note{font-size:13px;color:var(--muted);line-height:1.6}
+  .pl-jump{align-self:flex-start}
   .pl-ctl{display:flex;flex-direction:column;gap:6px}
-  /* 一覧の下：写真を追加（点線の置き場）＋台帳にする */
+  /* 一覧の下：写真を追加（点線の置き場。押すと選べる）＋台帳にする。フォーカスの枠はブラウザの標準のまま */
   .pl-next{display:flex;gap:var(--g-sm);align-items:stretch;flex-wrap:wrap;padding-top:var(--g-sm);border-top:1px solid var(--line)}
-  .pl-add{position:relative;flex:1 1 240px;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px var(--g-sm);border:2px dashed var(--line-2);border-radius:var(--r-sm);color:var(--primary-ink);background:#fff;cursor:pointer;transition:border-color .16s,background .16s}
-  .pl-add:hover,.pl-add.over,.pl-add:focus-visible{border-color:var(--primary);background:var(--primary-soft);outline:none}
-  .pl-add input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .pl-add{position:relative;flex:1 1 240px;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px var(--g-sm);border:2px dashed var(--line-2);border-radius:var(--r-sm);color:var(--primary-ink);background:#fff;cursor:pointer;text-align:left;transition:border-color .16s,background .16s}
+  .pl-add:hover,.pl-add.over{border-color:var(--primary);background:var(--primary-soft)}
   .pl-add span{display:flex;flex-direction:column;line-height:1.4}
   .pl-add b{font-family:var(--font-display);font-size:16px;color:var(--ink)}
   .pl-add small{font-size:13px;color:var(--muted)}

@@ -26,6 +26,7 @@ AddType application/wasm .wasm
 AddType application/manifest+json .webmanifest
 # 見本の画像（PDFばらし屋・画像ばらし屋）。nosniff を付けているので、種類をはっきりさせる
 AddType image/webp .webp
+AddType image/avif .avif
 
 <IfModule mod_headers.c>
   # ファイル名にハッシュが付く Astro の出力は長期キャッシュ

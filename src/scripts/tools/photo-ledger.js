@@ -5,7 +5,8 @@
    途中の内容は、この端末のブラウザ（IndexedDB）にだけ自動で保存し、次に開いたとき続きから使える（ledger-store.js。リセットで消える）
    画面と台帳には縮小した写真（blob: URL）を使い、ZIP には元の写真をそのまま入れる
    =========================================================== */
-import { $, esc, svg, showMsgs, picker, download, stamp, safeName, reveal } from "./common.js";
+import { $, esc, svg, showMsgs, picker, download, stamp, safeName, reveal, reduceMotion } from "./common.js";
+import { announce } from "../copy.js";
 import { printHTML } from "./print.js";
 import { store } from "./ledger-store.js";
 import { makeZip } from "../../lib/zip.js";
@@ -50,7 +51,65 @@ let busy = false;
 let manual = false; // ↑↓ で並べ替えたら、撮影日時順などの自動の並べ替えをやめる
 
 const order = picker($('[data-pick="order"]'), (v) => { manual = false; items = sortItems(items, v); draw(); saveState(); });
-const per = picker($('[data-pick="per"]'), () => { summary(); saveState(); });
+const per = picker($('[data-pick="per"]'), () => { items.forEach((it) => showOver(it)); summary(overNote()); saveState(); });
+
+/* 読み上げ：ページに1つだけある、いつも出ている欄（Base.astro の #sr-status。copy.js の announce）に入れる。
+   同じ文は続けて読まない。空の文は読まず、次に同じ文が来たら読むようにするだけ */
+let said = "";
+function say(text) {
+  if (text === said) return;
+  said = text;
+  announce(text);
+}
+/* showMsgs のお知らせを、読み上げる文にする（showMsgs と同じく、エラー・注意は頭に添える） */
+const spoken = (list) => list.map(([k, t]) => (k === "err" ? "エラー：" : k === "warn" ? "注意：" : "") + t).join(" ");
+
+/* ---------- 台帳の枠に入りきるか ----------
+   印刷の枠は高さが決まっていて（A4に収めるため）、入りきらない文字は紙では切れる。入れたそばで、その写真の下に知らせる。
+   目安は index.astro の印刷の CSS（.pl-pr3・.pl-pr6）の寸法から出したもの。文字の幅は、全角＝1・半角＝0.5 で数える
+   - 6枚：説明は3行まで（1行およそ25字）→ 約75字
+   - 3枚：場所・部位と説明を合わせて11行まで（1行およそ15字）。どちらも100字までなので、両方が長いときだけ切れる */
+const NOTE6 = 75, LINE3 = 15, ROWS3 = 11;
+const textWidth = (s) => [...String(s || "")].reduce((w, ch) => w + (/[\u0020-\u007e\uff61-\uff9f]/.test(ch) ? 0.5 : 1), 0);
+function overText(it) {
+  if (per.get() === "6") {
+    const w = Math.ceil(textWidth(it.note));
+    return w > NOTE6 ? `6枚の台帳では、説明は約${NOTE6}字までしか入りません（いま約${w}字）。長い分は紙で切れるので、3枚の台帳にするか、短くしてください。` : "";
+  }
+  const lines = (s) => Math.max(1, Math.ceil(textWidth(s) / LINE3));
+  return lines(it.place) + lines(it.note) > ROWS3 ? "場所・部位と説明が長く、台帳の枠に入りきりません。長い分は紙で切れるので、どちらかを短くしてください。" : "";
+}
+function showOver(it, li = nodes.get(it.id)) {
+  const p = li?.querySelector(".pl-over");
+  const t = overText(it);
+  if (p && p.textContent !== t) p.textContent = t;
+}
+/* 「1ページの枚数」を変えたときに、入りきらなくなった枚数を添えて伝える */
+function overNote() {
+  const k = items.filter((it) => overText(it)).length;
+  return k ? `${k}枚は、説明などが長くて台帳の枠に入りきりません（その写真の下に出ています）` : "";
+}
+
+/* ---------- 撮影日時の欄 ----------
+   ふつうは日時の欄で、値は "YYYY-MM-DDTHH:MM" か空。日時の欄がない古いブラウザでは文字の欄になるので、
+   2026-11-18 09:30／2026/11/18 9:30 などを "2026-11-18T09:30" にそろえて受け取る。読めなければ null */
+const DATE_ERR = "日時を読み取れませんでした。「2026-11-18 09:30」の形（年-月-日 時:分）で入れてください。";
+function parseDate(v) {
+  const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(v);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const t = new Date(y, mo - 1, d, h, mi);
+  if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d || h > 23 || mi > 59) return null;
+  const p2 = (x) => String(x).padStart(2, "0");
+  return `${y}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(mi)}`;
+}
+/* 日時の欄の下に、理由を文字で出す（色だけで示さない。空にすると消える）。欄とは aria-describedby で結んである */
+function dateError(inp, row, text) {
+  const p = row.querySelector(".pl-err");
+  if (p && p.textContent !== text) p.textContent = text;
+  if (text) inp.setAttribute("aria-invalid", "true");
+  else inp.removeAttribute("aria-invalid");
+}
 
 /* ---------- 途中保存（この端末のブラウザにだけ） ---------- */
 let storeOk = true;  // 一度失敗したら、それ以降は保存しない（ツールはそのまま使える）
@@ -59,6 +118,8 @@ function storeFailed() {
   storeOk = false;
   el.saved.textContent = "途中の保存ができませんでした（ブラウザの保存できる量を超えたか、プライベートブラウズ中です）。台帳づくりはそのまま続けられますが、ページを閉じると消えます。";
   el.saved.classList.add("ng");
+  // 使っている途中で保存できなくなったときは、読み上げでも伝える（保存できたことは、毎回は読まない）
+  if (items.length) say("途中の保存ができませんでした。台帳づくりは続けられますが、ページを閉じると、入れた写真と説明は消えます。");
 }
 const saving = (p) => { if (storeOk) p.then(savedNote, storeFailed); };
 function savedNote() {
@@ -142,6 +203,8 @@ async function add(files) {
   busy = true;
   el.drop.setAttribute("aria-busy", "true");
   progress(0, todo.length);
+  // 読み上げは始まりと終わりだけ（1枚ごとの数は読まない）
+  if (todo.length > 1) say(`写真を${todo.length}枚読み込んでいます…`);
   let failed = 0, big = 0, noExif = 0, done = 0, next = 0;
   const got = new Array(todo.length);
   // 同時に読むのは数枚まで（全部を一度に開くと、大きな写真でメモリーがあふれる）
@@ -177,7 +240,7 @@ async function add(files) {
     notes.push(["info", `写真が${MOBILE_SOFT}枚を超えました。スマホやタブレットでは、写真が多いと動きが重くなったり、ページが閉じたりすることがあります。たくさんの写真で台帳を作るときは、パソコンのほうが安定します。`]);
   }
   showMsgs(el.msgs, notes);
-  draw();
+  draw(spoken(notes)); // 読み上げは、枚数とお知らせをまとめて1回に
   // 次にやること（場所・説明を書く）へ：入れた写真のうち、いちばん前に並んだものの「場所・部位」欄へ
   const first = items.find((it) => added.includes(it));
   const inp = first && nodes.get(first.id)?.querySelector('[data-f="place"]');
@@ -195,19 +258,24 @@ function progress(done, total) {
 }
 
 /* ---------- 一覧（1枚ずつ、場所・説明・日時を直せる） ---------- */
+/* 欄の名前は「No.3の場所・部位」のように番号から読む（どの行も同じ「場所・部位」だと、読み上げでどの写真か分からない）。
+   番号は見た目では行の頭に出ているので、名前の「No.3の」は読み上げ用だけ */
 function rowHTML(it, i) {
   const n = i + 1, last = i === items.length - 1;
   const date = it.date ? it.date.slice(0, 16) : "";
+  const no = `<span class="sr-only pl-no">No.${n}の</span>`;
   return `<li class="pl-row" data-id="${it.id}">
-    <img class="pl-th" src="${esc(it.mini)}" alt="" width="${it.w}" height="${it.h}" loading="lazy" decoding="async" />
+    <img class="pl-th" src="${esc(it.mini)}" alt="No.${n}の写真" width="${it.w}" height="${it.h}" loading="lazy" decoding="async" />
     <div class="pl-main">
       <div class="pl-top">
         <span class="pl-n">No.${n}</span>
-        <label class="pl-date"><span class="sr-only">No.${n}の撮影日時</span><input type="datetime-local" class="inp" data-f="date" value="${esc(date)}" /></label>
+        <label class="pl-date"><span class="sr-only pl-no-date">No.${n}の撮影日時</span><input type="datetime-local" class="inp" data-f="date" value="${esc(date)}" aria-describedby="pl-derr-${it.id}" /></label>
         ${it.from === "file" ? `<span class="pl-src" title="写真の中に撮影日時がなかったので、ファイルの日時を入れています">ファイルの日時</span>` : ""}
       </div>
-      <label class="pl-f"><span class="pl-l">場所・部位</span><input type="text" class="inp" data-f="place" maxlength="100" value="${esc(it.place)}" placeholder="例：1階 廊下" /></label>
-      <label class="pl-f"><span class="pl-l">説明</span><input type="text" class="inp" data-f="note" maxlength="100" value="${esc(it.note)}" placeholder="例：配管の保温 施工後" /></label>
+      <p class="pl-err" id="pl-derr-${it.id}"></p>
+      <label class="pl-f"><span class="pl-l">${no}場所・部位</span><input type="text" class="inp" data-f="place" maxlength="100" value="${esc(it.place)}" placeholder="例：1階 廊下" aria-describedby="pl-over-${it.id}" /></label>
+      <label class="pl-f"><span class="pl-l">${no}説明</span><input type="text" class="inp" data-f="note" maxlength="100" value="${esc(it.note)}" placeholder="例：配管の保温 施工後" aria-describedby="pl-over-${it.id}" /></label>
+      <p class="pl-over" id="pl-over-${it.id}"></p>
       <p class="pl-file">${esc(it.name)}</p>
     </div>
     <div class="pl-ctl">
@@ -228,17 +296,23 @@ function rowNode(it) {
     t.innerHTML = rowHTML(it, 0).trim();
     li = t.content.firstElementChild;
     nodes.set(it.id, li);
+    showOver(it, li); // 続きから開いたときも、入りきらない説明があれば知らせる
   }
   return li;
 }
 function renumber(li, i) {
   const n = i + 1;
-  li.querySelector(".pl-n").textContent = `No.${n}`;
-  li.querySelector(".pl-date .sr-only").textContent = `No.${n}の撮影日時`;
   const [up, down, del] = li.querySelectorAll("[data-act]");
-  up.setAttribute("aria-label", `No.${n}をひとつ前へ`);
-  down.setAttribute("aria-label", `No.${n}をひとつ後ろへ`);
-  del.setAttribute("aria-label", `No.${n}を外す`);
+  if (li._n !== n) { // 番号が変わった行だけ書き直す（写真を足すたびに、全部の行を書き換えないように）
+    li._n = n;
+    li.querySelector(".pl-n").textContent = `No.${n}`;
+    li.querySelector(".pl-no-date").textContent = `No.${n}の撮影日時`;
+    li.querySelectorAll(".pl-no").forEach((s) => { s.textContent = `No.${n}の`; });
+    li.querySelector(".pl-th").alt = `No.${n}の写真`;
+    up.setAttribute("aria-label", `No.${n}をひとつ前へ`);
+    down.setAttribute("aria-label", `No.${n}をひとつ後ろへ`);
+    del.setAttribute("aria-label", `No.${n}を外す`);
+  }
   up.disabled = i === 0;
   down.disabled = i === items.length - 1;
 }
@@ -252,7 +326,7 @@ function refreshFields() {
   });
 }
 
-function draw() {
+function draw(extra = "") {
   const keep = new Set(items.map((it) => it.id));
   for (const [id, li] of nodes) if (!keep.has(id)) { li.remove(); nodes.delete(id); }
   const frag = document.createDocumentFragment();
@@ -260,13 +334,16 @@ function draw() {
   el.list.appendChild(frag); // すでにある行は、作り直さずに並びだけ変わる
   el.sample.hidden = items.length > 0;
   el.work.hidden = items.length === 0;
-  summary();
+  summary(extra);
 }
 
-function summary() {
+/* 枚数とページ数。変わったときは読み上げでも伝える（extra は、いっしょに読むお知らせ）。
+   以前は #pl-out-t を role="status" にしていたが、写真が0枚のあいだ隠れている欄の中では読まれないことがあるため */
+function summary(extra = "") {
   const n = items.length, pages = Math.ceil(n / Number(per.get()));
   el.outT.textContent = n ? `写真 ${n}枚 → 台帳 ${pages}ページ` : "";
   el.outD.textContent = manual ? "並べ替えた順で台帳にします" : order.get() === "date" ? "撮影日時の古い順に並んでいます" : "ファイル名の順に並んでいます";
+  say([n ? `写真 ${n}枚、台帳 ${pages}ページ` : "", extra].filter(Boolean).join("。"));
 }
 
 el.list.addEventListener("input", (e) => {
@@ -275,15 +352,29 @@ el.list.addEventListener("input", (e) => {
   const it = items.find((x) => x.id === Number(row.dataset.id));
   if (!it) return;
   if (f === "date") {
-    // ふつうは "YYYY-MM-DDTHH:MM"。日時の欄がないブラウザでは文字の欄になるので、形が合うものだけを受け取る
-    const v = e.target.value.trim();
-    if (v && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) { e.target.setAttribute("aria-invalid", "true"); return; }
-    e.target.removeAttribute("aria-invalid");
-    it.date = v ? `${v.slice(0, 16)}:00` : null;
-    it.from = v ? "manual" : null;
+    // 形が合うときだけ受け取る。合わないあいだは前の日時のまま（理由は、欄を離れたときに出す）
+    const v = e.target.value.trim(), d = v ? parseDate(v) : "";
+    if (d === null) return;
+    dateError(e.target, row, "");
+    it.date = d ? `${d}:00` : null;
+    it.from = d ? "manual" : null;
     row.querySelector(".pl-src")?.remove();
-  } else it[f] = clip(e.target.value);
+  } else {
+    it[f] = clip(e.target.value);
+    // 台帳の枠に入りきらなくなったら、その場で知らせる（読み上げは、出たときに1回だけ）
+    const p = row.querySelector(".pl-over"), was = p?.textContent;
+    showOver(it, row);
+    if (!was && p?.textContent) say(p.textContent);
+  }
   saveMeta(it);
+});
+/* 文字の欄になった日時の欄で、読めない形のまま離れたら、欄の下に理由を出す */
+el.list.addEventListener("change", (e) => {
+  if (e.target.dataset.f !== "date") return;
+  const v = e.target.value.trim(), row = e.target.closest(".pl-row");
+  if (!row || !v || parseDate(v)) return;
+  dateError(e.target, row, DATE_ERR);
+  say(`${row.querySelector(".pl-n").textContent}の撮影日時：${DATE_ERR}`);
 });
 
 /* Enter で次の欄へ：場所・部位 → 説明 → 次の写真の場所・部位。最後の写真の説明なら「写真を追加」へ */
@@ -294,8 +385,8 @@ el.list.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (f === "place") return row.querySelector('[data-f="note"]').focus();
   const next = row.nextElementSibling?.querySelector('[data-f="place"]');
-  if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-  else el.addFile.closest(".pl-add").focus();
+  if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" }); }
+  else el.addDrop.focus();
 });
 
 el.list.addEventListener("click", (e) => {
@@ -353,13 +444,25 @@ el.notesApply.addEventListener("click", () => {
 /* ---------- 持ち出す ---------- */
 const need = () => {
   if (items.length) return true;
-  showMsgs(el.msgs, [["err", "写真が入っていません。上の欄に写真をドロップするか、タップして選んでください。"]]);
+  showMsgs(el.msgs, [["err", "写真が入っていません。「写真を選ぶ」から写真を入れてください。"]]);
   return false;
 };
 const title = () => clip(el.title.value) || "写真台帳";
 
 function print() {
   if (!need()) return;
+  // 台帳の枠に入りきらない説明があれば、刷る前に確かめる（紙では切れて読めなくなるため）。やめたら、直す欄へ
+  const over = items.flatMap((it, i) => (overText(it) ? [i] : []));
+  if (over.length) {
+    const nos = over.slice(0, 10).map((i) => `No.${i + 1}`).join("、") + (over.length > 10 ? ` ほか${over.length - 10}枚` : "");
+    const what = per.get() === "6" ? "説明が長く" : "場所・部位と説明が長く";
+    if (!window.confirm(`${nos} は、${what}、台帳の枠に入りきりません。このまま印刷すると、長い分は紙で切れます。\n\nこのまま印刷しますか？（「キャンセル」で、直す欄に移ります）`)) {
+      const li = nodes.get(items[over[0]].id);
+      reveal(li);
+      li?.querySelector('[data-f="note"]')?.focus({ preventScroll: true });
+      return;
+    }
+  }
   const n = Number(per.get()), pages = paginate(items.map((it, i) => ({ it, no: i + 1 })), n);
   const by = clip(el.by.value);
   const head = (p) => `<header class="pl-pr-head"><h1>${esc(title())}</h1><p>${by ? esc(by) + "　" : ""}${p + 1} / ${pages.length}</p></header>`;
@@ -390,6 +493,7 @@ el.zip.addEventListener("click", async () => {
   busy = true;
   el.zip.disabled = true;
   el.prog.hidden = false;
+  say("写真をZIPにまとめています…"); // できたときは、下のお知らせ（showMsgs）が読み上げにも入る
   try {
     const n = names(), csv = toCsv(items, n);
     // ZIP はブラウザのメモリーの中で組み立てるので、MAX_ZIP_MB ごとに分けて、1つずつ作っては保存する
@@ -413,6 +517,7 @@ el.zip.addEventListener("click", async () => {
     busy = false;
     el.zip.disabled = false;
     el.prog.hidden = true;
+    say("");
   }
 });
 
@@ -430,6 +535,7 @@ el.reset.addEventListener("click", () => {
   showMsgs(el.msgs, []);
   showMsgs(el.notesMsgs, []);
   draw();
+  el.file.focus(); // 押した「リセット」は隠れるので、写真を選ぶ欄へ
 });
 
 /* ---------- ファイル置き場（左の大きな置き場と、一覧の下の「写真を追加」） ---------- */
@@ -443,8 +549,8 @@ function bindDrop(zone, input) {
 }
 bindDrop(el.drop, el.file);
 bindDrop(el.addDrop, el.addFile);
-// 「写真を追加」はキーボードでも押せるように（Enter・スペース）
-el.addDrop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.addFile.click(); } });
+// 「写真を追加」はふつうのボタン（キーボード・読み上げでもそのまま押せる）。押したら、隠してあるファイルの欄を開く
+el.addDrop.addEventListener("click", () => el.addFile.click());
 el.title.addEventListener("input", saveState);
 el.by.addEventListener("input", saveState);
 
@@ -469,9 +575,23 @@ async function restore() {
   const at = when ? `${when.getMonth() + 1}月${when.getDate()}日 ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}` : "前回";
   showMsgs(el.msgs, [["ok", `${at}に保存した続き（写真${items.length}枚）を開きました。最初からにするときは「リセット」を押してください。`]]);
   savedNote();
-  // 説明がまだ空の、いちばん前の写真へ
-  const todo = items.find((it) => !it.place && !it.note);
-  if (todo) nodes.get(todo.id)?.querySelector('[data-f="place"]')?.focus({ preventScroll: true });
+  // 開いたとたんにページの途中の欄へ飛ばさない（読み上げでは、どこにいるか分からなくなる）。
+  // 説明がまだの写真があれば、そこへ移るボタンをお知らせの下に添える（次にお知らせを出すときに消える）
+  if (items.some((it) => !it.place && !it.note)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-ghost btn-sm pl-jump";
+    b.textContent = "説明がまだの写真へ移る";
+    b.addEventListener("click", () => {
+      const it = items.find((x) => !x.place && !x.note) || items[0];
+      const li = it && nodes.get(it.id);
+      if (!li) return b.remove();
+      reveal(li);
+      li.querySelector('[data-f="place"]').focus({ preventScroll: true });
+      b.remove();
+    });
+    el.msgs.append(b);
+  }
 }
 
 draw();
