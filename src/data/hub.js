@@ -65,6 +65,7 @@ const HUB = (function () {
 
   /* 更新情報（公開・改善・修正を日付つきで） */
   const CHANGELOG = [
+    { date: "2026/12/22", kind: "改善", text: "あと何日？の「今日やること」を、案件ごとに分けて「あとで」に置いておけるようにしました", tool: "deadline" },
     { date: "2026/11/18", kind: "新規", text: "写真台帳メーカーを公開しました", tool: "photo-ledger" },
     { date: "2026/11/18", kind: "新規", text: "このサイトと運営者の紹介ページ「insemble tools について」を公開しました" },
     { date: "2026/11/12", kind: "改善", text: "あと何日？で、締切に「誰の」を付けて人ごとに絞り込めるようにし、CSVファイルも読み込めるようにしました", tool: "deadline" },
@@ -90,7 +91,7 @@ const HUB = (function () {
   ];
 
   /* トップ（/）の最終更新日。一覧・カテゴリ・学ぶ・FAQ など、トップの中身を変えたら更新する（サイトマップの lastmod に使う） */
-  const UPDATED = "2026-12-18";
+  const UPDATED = "2026-12-22";
 
   /* 公開後、更新が出てきたら true に戻す（ハブの更新情報・ツールページの更新履歴） */
   const SHOW_UPDATES = false;

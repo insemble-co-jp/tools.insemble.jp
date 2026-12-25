@@ -12,6 +12,7 @@ const FAQ = [
   { q: "入れたあとで、締切の名前や期限の日時を変えられますか？", a: "変えられます。締切のカードの名前や、今日やることの文字を押すと、その場で書き換えられます。Enter キーを押すか、ほかの場所を押すと保存し、Esc キーを押すと元の名前に戻ります。期限の日時は、カードの右上にある日時を押すと、入力欄が開いて変えられます。「明日」「18:00」などのボタンも使えます。完了にした締切は、「戻す」で未完了にしてから変えてください。" },
   { q: "Notion・Excelとのあいだで、締切をまとめて出し入れできますか？", a: "できます。入れるときは、「締切を追加」を押し、入力欄の上にある「Notion・Excelからまとめて貼り付け」に切り替えて、1行に1件ずつ「タスク名」と「期限」を貼り付けてください。3列目に担当（誰の締切か）があれば、それも読み取ります。Notionの表は、見出しの行（「名前」「担当者」「期限」など）ごとコピーして貼ると、列の名前から担当と期限を見分け、ステータスなどほかの列は読み飛ばします。期限は「2026-10-10」「2026/10/10」「10月10日」などの書き方で入れられ、後ろに「18:00」のように時刻も付けられます。期間（11月20日 → 11月22日）は、終わりの日を期限にします。持ち出すときは、ツールの下の「コピーしてNotion・Excelに貼る」で「タスク名」「期限」（人の締切があれば「担当」も）の列をコピーできます。残り日数が自動で変わるファイルにしたいときは、「Excelに書き出す（バックアップにも）」を押してください。このファイルは「まとめて貼り付け」の「CSVファイルを選ぶ」から読み戻せて、完了の印も戻ります。すでに入っている締切は、二重には入りません。", cta: { label: "まとめて貼り付ける", do: "bulk" } },
   { q: "チームメンバーの締切も、一緒に数えられますか？", a: "数えられます。締切を入れるときに「誰の締切」に名前を入れると、カードに名前が付きます。空欄のままなら自分の締切です。人の締切があると、一覧の上に「すべて」「自分」と名前ごとのボタンが出て、押した人の締切だけに絞り込めます。絞り込むと、上の1行のお知らせ・ミニ表示・タブ名も、その人の締切だけで数えます。入れた名前も、このブラウザの中にだけ保存し、メンバーには送られません。" },
+  { q: "やることが多いとき、案件ごとに分けられますか？", a: "分けられます。「今日やること」の入力欄の下で案件の名前を入れるか、使ったことのある案件のボタンを押してから書くと、その案件のやることになります。「自社サイト_事例の掲載」のように「_」（アンダーバー）でつないで書いても、案件と内容に分けます。今日やらないものは「あとで」に置いておけば、案件ごとにまとまって並びます。「今日へ」を押したものだけが「今日やること」に出て、終わらなかったものは翌朝「あとで」に戻ります。" },
   { q: "パソコンに常に表示しておけますか？", a: "できます。Chrome や Edge では、ツールのいちばん上にある「アプリとして置く」を押すと、ブラウザとは別のウィンドウで開くアプリとして置けます。画面の隅に置いて「ミニ」を押すと、ウィンドウが締切を1行ずつ並べた小さな表示に縮み、もう一度押すと元の大きさに戻ります。デスクトップやタスクバーのアイコンを右クリックすると、「締切を追加」「今日やることを書く」をすぐに開けます。Mac の Safari では、macOS 14 以降なら、メニューバーの「ファイル」から「Dockに追加」を選ぶと置けます。iPhone・Android では、共有メニューやブラウザのメニューにある「ホーム画面に追加」から置けます。置き方が分からないときは、「アプリとして置く」を押すと、お使いのブラウザでの手順を表示します。Firefox のパソコン版はアプリとして置けないため、Chrome・Edge・Safari で開いてください。置いたあとは、ネットにつながっていなくても使えます。", cta: { label: "アプリとして置く", do: "place" } },
   { q: "締切の時間になったら、通知は来ますか？", a: "通知や音は出しません。作業の邪魔をしないよう、画面の中で静かに知らせます。ツールの上の1行のお知らせと、締切のカードの色が、締切が近づくにつれて変わります。ブラウザのタブ名にも「あと3時間 | あと何日？」のように、いちばん近い締切までの残り時間が出るので、ほかのタブで作業していても目に入ります。1か月以上先の契約更新など、当日にメールで知らせてほしい期日には、同じインセンブルがつくっている「きじかん」が向いています。" },
 ];
@@ -32,6 +33,7 @@ const SCENES = {
       h: "事務・総務・営業",
       items: [
         ["請求書の送付や月末の締め作業を、カレンダーとは別にさっと確認したい", "ブラウザのタブ名にも、いちばん近い締切までの残り時間が「あと2日14時間」のように出るので、別の作業をしていても目に入ります。"],
+        ["やることが多すぎて、今日どれをやるのか分からなくなる", "手持ちのやることは「あとで」に案件ごとにまとめておき、今日やるものだけを「今日へ」で選べます。終わらなかったものは、翌朝「あとで」に戻ります。"],
         ["今日やることを、紙の付箋に書いてはなくしてしまう", "「今日やること」に書いておけば、このブラウザに残るので、なくす心配がありません。終わったものにチェックを付けると線が引かれます。"],
         ["締切の一覧をExcelで上司と共有したい", "「Excelに書き出す」を押すと、残り日数と状態を計算する関数の入ったCSVファイル（Excelで開ける表のファイル）ができます。Excelで開くたびに数字が更新されるので、そのまま共有できます。"],
         ["Excelで「今日から期限まで何日」を出す関数を、毎回調べている", "締切のカードの「Excelで計算」を開くと、その締切の日付を入れた関数が表示され、ワンクリックでコピーできます。"],
@@ -70,7 +72,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   steps={[
     { t: "締切を入れる", d: "「締切を追加」を押して、締切の名前と日付を入れます。時刻まで決めておくと、当日は分単位で数えます。", cta: { label: "締切を追加する", do: "add" } },
     { t: "画面の隅に置いて、放っておく", d: "「アプリとして置く」を押すと、デスクトップの隅やスマホのホーム画面に置けます。残り時間は自動で更新され、締切が近づくとカードの色と言葉で知らせます。", cta: { label: "アプリとして置く", do: "place" } },
-    { t: "今日やることを消していく", d: "「今日やること」に1行書いて Enter キーで追加し、終わったらチェックを付けます。チェックしたものは、翌朝に自動で片づきます。", cta: { label: "今日やることを書く", do: "today" } },
+    { t: "今日やることを消していく", d: "「今日やること」に1行書いて Enter キーで追加し、終わったらチェックを付けます。今日やらないものは「あとで」に置いておき、「今日へ」を押すと戻せます。チェックしたものは翌朝に自動で片づき、終わらなかったものは「あとで」に戻ります。", cta: { label: "今日やることを書く", do: "today" } },
   ]}
   scenes={SCENES}
   faq={FAQ}
@@ -119,7 +121,7 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
     ]
   }}
   appCategory="BusinessApplication"
-  updated="2026-11-18"
+  updated="2026-12-22"
   app={{ manifest: "/deadline/manifest.webmanifest", icon: "/deadline/apple-touch-icon.png", themeColor: "#F4F7F7" }}
   fonts={FONTS}
 >
@@ -260,10 +262,26 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
           <div class="an-tbody" id="an-tbody" hidden>
             <div class="an-tbar" aria-hidden="true"><i id="an-tbar"></i></div>
             <label class="an-tin"><Fragment set:html={PLUS(14, 1.6)} /><input id="an-task" type="text" placeholder="今日やることを書いて Enter" aria-label="今日やること（Enterで追加）" maxlength="120" autocomplete="off" enterkeyhint="done" /></label>
+            <div class="an-gpick" role="group" aria-label="案件（任意）">
+              <div class="an-chips" id="an-gchips"></div>
+              <input class="an-pick an-tag-in" id="an-tag" type="text" placeholder="案件（任意）" aria-label="案件の名前（空欄ならなし）" maxlength="30" autocomplete="off" enterkeyhint="next" />
+            </div>
+            <div class="an-ask" id="an-split" hidden>
+              <p id="an-split-t"></p>
+              <div class="an-ask-a">
+                <button type="button" class="an-btn" id="an-split-no">このまま</button>
+                <button type="button" class="an-btn is-primary" id="an-split-yes">まとめる</button>
+              </div>
+            </div>
             <ul class="an-tasks" id="an-tasks"></ul>
             <p class="an-alldone" id="an-alldone" hidden><span class="an-sumi" aria-hidden="true">済</span>今日の分は、ぜんぶ完了しました。おつかれさまでした。</p>
-            <p class="an-notasks" id="an-notasks" hidden>やることを1行書いて Enter キーを押すと、ここに並びます。終わったものにチェックを付けると、線が引かれます。</p>
-            <p class="an-tnote">チェックしたものは、翌朝に自動で片づきます。</p>
+            <p class="an-notasks" id="an-notasks" hidden></p>
+            <p class="an-tnote">チェックしたものは翌朝に自動で片づき、終わらなかったものは「あとで」に戻ります。</p>
+            <!-- あとで：今日やらないもの。案件ごとにまとめる（中身は JS で入れる） -->
+            <div class="an-ltr" id="an-ltr" hidden>
+              <button type="button" class="an-ltr-btn" id="an-ltr-btn" aria-expanded="false" aria-controls="an-ltr-body"><span class="an-caret" aria-hidden="true"></span><span class="an-tt">あとで</span><span class="an-td" id="an-ltr-n"></span></button>
+              <div class="an-ltr-body" id="an-ltr-body" hidden></div>
+            </div>
           </div>
         </section>
 
@@ -526,6 +544,29 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
   .an-tag{flex:none;font-size:10.5px;font-weight:700;color:#2E6A74;background:#D9ECEA;padding:2px 6px;border-radius:5px}
   .an-x{flex:none;width:26px;height:26px;color:#2E6A74!important;opacity:.55;border-radius:6px;display:flex;align-items:center;justify-content:center}
   .an-x:hover,.an-x:focus-visible{opacity:1;background:rgba(46,106,116,.12)}
+  .an-tw{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+  .an-tw .an-tx{flex:none;max-width:100%}
+  .an-tw .an-tx:has(.an-edit){width:100%}
+  .an-tg{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700;line-height:1.4;color:#2E6A74}
+  .an-mv{flex:none;height:28px;padding:0 9px;border-radius:7px;border:1px solid #A9C6C5;background:#fff;color:#2E6A74!important;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .an-mv:hover{border-color:#2E6A74}
+  /* 案件を選ぶ */
+  .an-gpick{display:flex;flex-wrap:wrap;gap:6px}
+  .an-gpick .an-chip{height:28px;padding:0 10px;font-size:12px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-tag-in{width:9em;height:28px;background:#fff}
+  .an-tag-in::placeholder,.an-gin::placeholder{color:#617275}
+  /* あとで（案件ごと） */
+  .an-ltr{border-top:1px solid #CFE3E1;padding-top:6px;display:flex;flex-direction:column}
+  .an-ltr-btn{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;text-align:left}
+  .an-ltr-btn .an-caret{font-size:14px;color:#2E6A74}
+  .an-ltr-body{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+  .an-gh{display:flex;align-items:center;gap:8px;border-bottom:1px solid #A9C6C5}
+  .an-gh h3{min-width:0;font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+  .an-gn{font-size:12px;color:#2E6A74;font-variant-numeric:tabular-nums}
+  .an-gadd{flex:none;margin-left:auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:7px;color:#2E6A74!important}
+  .an-gadd:hover,.an-gadd[aria-expanded="true"]{background:rgba(46,106,116,.12)}
+  .an-gin{width:100%;height:36px;margin-top:8px;padding:0 10px;border:1px solid #A9C6C5;border-radius:9px;background:#fff;color:#1B2A2D;font-size:14px;font-family:inherit}
+  .an-grp .an-task:last-child{border-bottom:0}
   .an-alldone{display:flex;align-items:center;gap:10px;padding:10px 4px 2px;font-size:13.5px;font-weight:700;color:#1F3A3D;animation:aw-in .4s ease-out}
   .an-alldone .an-sumi{width:30px;height:30px;border-width:2px;font-size:12px;animation:aw-pop .45s ease-out}
   .an-notasks{margin:4px 2px;font-size:13px;line-height:1.7;color:#3F6E70}
@@ -592,7 +633,9 @@ const PLUS = (s: number, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0
     .an-x{width:36px;height:36px}
     .an-chk{position:relative}
     .an-chk::after{content:"";position:absolute;inset:-10px}
-    .an-tin input,.an-pick,.an-bta,.an-edit{font-size:16px}
+    .an-mv,.an-gin,.an-ltr-btn,.an-gpick .an-chip,.an-tag-in{min-height:44px}
+    .an-gadd{width:44px;height:44px}
+    .an-tin input,.an-pick,.an-bta,.an-edit,.an-gin{font-size:16px}
     .an-ren svg{opacity:.55}
   }
 

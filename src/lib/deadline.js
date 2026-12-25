@@ -11,6 +11,8 @@ export const VERSION = 1;
 const MAX_ITEMS = 300;
 const MAX_TEXT = 120;
 export const MAX_WHO = 30;
+export const MAX_TAG = 30;
+const MAX_TAGS = 8;
 
 export const pad2 = (n) => String(n).padStart(2, "0");
 /** その日の 0:00 */
@@ -285,6 +287,30 @@ export function decodeText(buf) {
 /** すでにある締切と同じもの（名前・期限・担当が同じ）。バックアップを読み戻したときに二重にしない */
 export const sameKey = (d) => `${d.title}\n${d.dueDate}\n${d.who || ""}`;
 
+/* ---------- 今日やることの「案件」（tag：空ならなし） ---------- */
+/** 「自社サイト_事例の掲載」を案件と内容に分ける。分けられなければ null。
+    「logo_v2.png」のような英数字だけの文字はファイル名などのことが多いので、知っている案件のときだけ分ける */
+export function splitTag(text, known = []) {
+  const m = /^([^_＿]+)[_＿]+(.+)$/.exec(text.trim());
+  if (!m) return null;
+  const tag = m[1].trim(), rest = m[2].trim();
+  if (!tag || !rest || tag.length > MAX_TAG) return null;
+  if (!known.includes(tag) && !/[^\x00-\x7F＿]/.test(text)) return null;
+  return { tag, text: rest };
+}
+/** 最近使った案件に足す（新しい順。古いものから忘れる） */
+export const pushTag = (tags, tag) => (tag ? [tag, ...tags.filter((x) => x !== tag)].slice(0, MAX_TAGS) : tags);
+/** 案件ごとにまとめる。先に作った案件から順（足しても並びが動かないように）。案件なしは最後 */
+export function groupTasks(tasks) {
+  const g = new Map();
+  for (const t of tasks) {
+    const x = g.get(t.tag) || { tag: t.tag, first: Infinity, items: [] };
+    x.first = Math.min(x.first, t.createdAt); x.items.push(t);
+    g.set(t.tag, x);
+  }
+  return [...g.values()].sort((a, b) => !a.tag - !b.tag || a.first - b.first);
+}
+
 /* ---------- 保存データ：読み込み・古い形の変換・壊れたものの除外 ---------- */
 const str = (v) => (typeof v === "string" ? v.trim().slice(0, MAX_TEXT) : "");
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v ? Date.parse(v) || NaN : NaN);
@@ -302,6 +328,8 @@ export function normalize(raw, now) {
       createdAt: Number.isFinite(createdAt) ? createdAt : now,
       completedAt: completed && Number.isFinite(completedAt) && completedAt > 0 ? completedAt : completed ? now : 0,
       day: /^\d{4}-\d{2}-\d{2}$/.test(t.day) ? t.day : ymd(Number.isFinite(createdAt) ? createdAt : now),
+      tag: str(t.tag).slice(0, MAX_TAG).trim(),
+      later: !!t.later, // true＝「あとで」に置いてある
       sample: !!t.sample,
     };
   }).filter(Boolean);
@@ -326,15 +354,20 @@ export function normalize(raw, now) {
   const win = ui.win && okSize(ui.win.w) && okSize(ui.win.h) ? { w: Math.round(ui.win.w), h: Math.round(ui.win.h) } : null;
   // who：一覧の絞り込み（null＝すべて／""＝自分／名前）
   const who = typeof ui.who === "string" ? str(ui.who).slice(0, MAX_WHO).trim() : null;
-  return { version: VERSION, tasks, deadlines, ui: { mini: !!ui.mini, todayOpen: !!ui.todayOpen, backupAsked: !!ui.backupAsked, placeAsked: !!ui.placeAsked, win, who } };
+  // tags：最近使った案件（やることが全部片づいても、次に選べるように）
+  const tags = [...new Set((Array.isArray(ui.tags) ? ui.tags : []).map((x) => str(x).slice(0, MAX_TAG).trim()).filter(Boolean))].slice(0, MAX_TAGS);
+  return { version: VERSION, tasks, deadlines, ui: { mini: !!ui.mini, todayOpen: !!ui.todayOpen, backupAsked: !!ui.backupAsked, placeAsked: !!ui.placeAsked, laterOpen: !!ui.laterOpen, splitAsked: !!ui.splitAsked, tags, win, who } };
 }
 
-/** 片づけ：前の日までに完了した「今日やること」と、30日より前に完了した締切を消す */
+/** 片づけ：前の日までに完了した「今日やること」と、30日より前に完了した締切を消す。
+    前の日に終わらなかったものは「あとで」に戻し、今日の分を選べるように「あとで」を開いておく */
 export function tidy(data, now) {
   const today = ymd(now);
+  const left = (t) => !t.completed && !t.later && !t.sample && t.day < today;
   return {
     ...data,
-    tasks: data.tasks.filter((t) => !t.completed || ymd(t.completedAt) === today),
+    ui: data.tasks.some(left) ? { ...data.ui, laterOpen: true } : data.ui,
+    tasks: data.tasks.filter((t) => !t.completed || ymd(t.completedAt) === today).map((t) => (left(t) ? { ...t, later: true } : t)),
     deadlines: data.deadlines.filter((d) => !d.done || now - d.doneAt < 30 * DAY),
   };
 }
@@ -342,7 +375,7 @@ export function tidy(data, now) {
 /* ---------- はじめて開いたときのサンプル（自分の予定を入れると片づく） ---------- */
 export function samples(now) {
   const r5 = (t) => Math.round(t / (5 * MIN)) * 5 * MIN;
-  const T = (text, done) => ({ id: uid(), text, completed: !!done, createdAt: now - 2 * HOUR, completedAt: done ? now - HOUR : 0, day: ymd(now), sample: true });
+  const T = (text, done) => ({ id: uid(), text, completed: !!done, createdAt: now - 2 * HOUR, completedAt: done ? now - HOUR : 0, day: ymd(now), tag: "", later: false, sample: true });
   const D = (title, offs, len, who = "") => ({ id: uid(), title, dueDate: r5(now + offs), createdAt: now + offs - len, done: false, doneAt: 0, who, sample: true });
   return {
     tasks: [T("山田さんに確認メール"), T("ワイヤー修正"), T("見積書送付", true)],

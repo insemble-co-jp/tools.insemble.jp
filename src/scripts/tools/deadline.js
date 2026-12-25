@@ -6,7 +6,7 @@
    =========================================================== */
 import {
   DAY, HOUR, MIN, WD, STORE_KEY, VERSION, pad2, sod, ymd, md, hm, uid, dueAt, parts, ptext,
-  view, notice, isEndOfDay, weekly, formulas, toTsv, toCsv, parseBulk, decodeText, sameKey, MAX_FILE, normalize, tidy, samples, matchWho, people, label, noneFor, MAX_WHO,
+  view, notice, isEndOfDay, weekly, formulas, toTsv, toCsv, parseBulk, decodeText, sameKey, MAX_FILE, normalize, tidy, samples, matchWho, people, label, noneFor, MAX_WHO, MAX_TAG, splitTag, pushTag, groupTasks,
 } from "../../lib/deadline.js";
 import { $, copyText, download, reduceMotion } from "./common.js";
 
@@ -29,6 +29,8 @@ function init() {
     done: $("#an-done"), week: $("#an-week"), weekT: $("#an-week-t"), weekS: $("#an-week-s"), dtoggle: $("#an-dtoggle"), dn: $("#an-dn"), dlist: $("#an-dlist"),
     todayBtn: $("#an-today-btn"), tdate: $("#an-tdate"), tcount: $("#an-tcount"), tbody: $("#an-tbody"), tbar: $("#an-tbar"),
     task: $("#an-task"), tasks: $("#an-tasks"), alldone: $("#an-alldone"), notasks: $("#an-notasks"),
+    tag: $("#an-tag"), gchips: $("#an-gchips"), split: $("#an-split"), splitT: $("#an-split-t"), splitNo: $("#an-split-no"), splitYes: $("#an-split-yes"),
+    later2: $("#an-ltr"), laterBtn: $("#an-ltr-btn"), laterN: $("#an-ltr-n"), laterBody: $("#an-ltr-body"),
     tsv: $("#an-tsv"), csv: $("#an-csv"), store: $("#an-store"), toast: $("#an-toast"), toastT: $("#an-toast-t"), undo: $("#an-undo"),
   };
   const motion = !reduceMotion();
@@ -66,7 +68,7 @@ function init() {
   const stored = load();
   let data = stored ? tidy(normalize(stored, t0), t0) : { ...normalize(null, t0), ...samples(t0) };
   if (!stored) data.ui.mini = standalone(); // アプリとして開いた初回はミニから
-  const ui = { composer: false, edit: null, mode: "one", dDate: "", dTime: "23:59", showDone: false, noticeOff: "", fresh: null, fx: new Set(), bip: null, placeGuide: false, lastDay: ymd(t0) };
+  const ui = { composer: false, edit: null, mode: "one", dDate: "", dTime: "23:59", showDone: false, noticeOff: "", fresh: null, fx: new Set(), bip: null, placeGuide: false, addTo: null, lastDay: ymd(t0) };
 
   /* ---------- 小さな道具 ---------- */
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -575,74 +577,205 @@ function init() {
     (ui.mode === "bulk" ? el.bulkIn : el.title).focus();
   }
 
-  /* ---------- 今日やること ---------- */
-  const taskEls = new Map();
+  /* ---------- 今日やること・あとで ----------
+     「今日」には選んだものだけを並べ、残りは「あとで」に案件ごとにまとめる。
+     終わらなかったものは、日付が変わると「あとで」に戻る（lib の tidy） */
+  const taskEls = new Map(), groupEls = new Map();
   let countPulse = 0;
+  const settled = (t, now) => t.completed && now - t.completedAt > 800; // 線を引いて見せる時間が終わったか
+  // 「あとで」のまま完了にしたものは、線を引いて見せてから「今日」の完了に加える（チェックを外すと「あとで」に戻る）
+  const isToday = (t, now) => !t.later || settled(t, now);
+  const setTask = (id, patch) => { data.tasks = data.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)); };
+  const cleanTag = (v) => v.replace(/[_＿]+/g, " ").trim().slice(0, MAX_TAG).trim(); // 「_」は案件と内容の区切りに使うので、名前には入れない
+  const knownTags = () => [...new Set([...data.ui.tags, ...data.tasks.filter((t) => t.tag && !t.sample).map((t) => t.tag)])];
+
+  function makeTask({ t }) {
+    const li = h("li", "an-task");
+    li.innerHTML = `<button type="button" class="an-chk" data-a="chk">${ICON.tick}</button><div class="an-tw"><span class="an-tg" hidden></span><span class="an-tx"><button type="button" class="an-ren" data-a="ren" title="押すと書き換えられます"><span class="an-rt"></span>${ICON.pen}<span class="sr-only">（書き換える）</span></button><i></i></span></div><span class="an-tag" hidden>サンプル</span><button type="button" class="an-mv" data-a="mv"></button><button type="button" class="an-x" data-a="x">${ICON.x}</button>`;
+    if (ui.fresh === t.id) replay(li, "is-in");
+    return li;
+  }
+  function updateTask(li, { t, today, now }) {
+    li.dataset.id = t.id;
+    const c = li.querySelector(".an-chk"), mv = li.querySelector(".an-mv"), tg = li.querySelector(".an-tg");
+    if (li._t !== t.text) { // 文字（あとから変えられるので、ここで入れる）
+      li._t = t.text;
+      li.querySelector(".an-rt").textContent = t.text;
+      c.setAttribute("aria-label", `「${t.text}」を完了にする`);
+      li.querySelector(".an-x").setAttribute("aria-label", `「${t.text}」を削除する`);
+      mv.setAttribute("aria-label", today ? `あとで：「${t.text}」を「あとで」に戻す` : `今日へ：「${t.text}」を「今日やること」に移す`);
+    }
+    li.classList.toggle("is-done", t.completed);
+    if (c.getAttribute("aria-pressed") !== String(t.completed)) { c.setAttribute("aria-pressed", String(t.completed)); if (t.completed && now - t.completedAt < 600) replay(c, "is-pop"); }
+    tg.hidden = !(today && t.tag); setText(tg, t.tag); // 「あとで」では見出しに出ているので、行には出さない
+    setText(mv, today ? "あとで" : "今日へ");
+    mv.hidden = t.completed;
+    li.querySelector(".an-tag").hidden = !t.sample;
+  }
+  function makeGroup({ g }) {
+    const n = h("section", "an-grp");
+    n.innerHTML = `<div class="an-gh"><h3><button type="button" class="an-ren" data-a="gren" title="押すと案件の名前を変えられます"><span class="an-gt"></span>${ICON.pen}<span class="sr-only">（案件の名前を変える）</span></button></h3><span class="an-gn"></span><button type="button" class="an-gadd" data-a="gadd"><svg width="12" height="12" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M5.5 1.5v8M1.5 5.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><input class="an-gin" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" hidden /><ul class="an-tasks"></ul>`;
+    n._els = new Map();
+    n.dataset.tag = g.tag;
+    n.querySelector(".an-gt").textContent = g.tag || "案件なし";
+    n.querySelector(".an-ren").disabled = !g.tag;
+    n.querySelector(".an-gadd").setAttribute("aria-label", `${g.tag ? `「${g.tag}」` : "案件なし"}のやることを足す`);
+    const inp = n.querySelector(".an-gin");
+    inp.placeholder = "やることを書いて Enter";
+    inp.setAttribute("aria-label", `${g.tag ? `「${g.tag}」` : "案件なし"}のやること（Enterで「あとで」に追加）`);
+    return n;
+  }
+  function updateGroup(n, { g, now }) {
+    setText(n.querySelector(".an-gn"), String(g.items.filter((t) => !t.completed).length));
+    const open = ui.addTo === g.tag;
+    n.querySelector(".an-gin").hidden = !open;
+    n.querySelector(".an-gadd").setAttribute("aria-expanded", String(open));
+    sync(n.querySelector(".an-tasks"), g.items.map((t) => ({ id: t.id, t, today: false, now })), n._els, makeTask, updateTask);
+  }
+
   function renderTasks(now = Date.now()) {
     const today = ymd(now);
     const vis = data.tasks.filter((t) => !t.completed || ymd(t.completedAt) === today);
-    const ord = (t) => (t.completed && now - t.completedAt > 800 ? 1 : 0);
-    const list = vis.map((t, i) => ({ t, i })).sort((a, b) => ord(a.t) - ord(b.t) || a.i - b.i).map(({ t }) => ({ id: t.id, t }));
-    sync(el.tasks, list, taskEls, ({ t }) => {
-      const li = h("li", "an-task");
-      li.innerHTML = `<button type="button" class="an-chk">${ICON.tick}</button><span class="an-tx"><button type="button" class="an-ren" title="押すと書き換えられます"><span class="an-rt"></span>${ICON.pen}<span class="sr-only">（書き換える）</span></button><i></i></span><span class="an-tag" hidden></span><button type="button" class="an-x" title="削除">${ICON.x}</button>`;
-      if (ui.fresh === t.id) replay(li, "is-in");
-      return li;
-    }, (li, { t }) => {
-      li.dataset.id = t.id;
-      if (li._t !== t.text) { // 文字（あとから変えられるので、ここで入れる）
-        li._t = t.text;
-        li.querySelector(".an-rt").textContent = t.text;
-        li.querySelector(".an-chk").setAttribute("aria-label", `「${t.text}」を完了にする`);
-        li.querySelector(".an-x").setAttribute("aria-label", `「${t.text}」を削除する`);
-      }
-      li.classList.toggle("is-done", t.completed);
-      const c = li.querySelector(".an-chk");
-      if (c.getAttribute("aria-pressed") !== String(t.completed)) { c.setAttribute("aria-pressed", String(t.completed)); if (t.completed && now - t.completedAt < 600) replay(c, "is-pop"); }
-      const tag = t.sample ? "サンプル" : !t.completed && t.day < today ? "持ち越し" : "";
-      const tg = li.querySelector(".an-tag"); tg.hidden = !tag; setText(tg, tag);
-    });
-    if (focusAfter) { focusAfter = false; el.task.focus(); }
-    const doneN = vis.filter((t) => t.completed).length;
+    const tdy = vis.filter((t) => isToday(t, now)), later = vis.filter((t) => !isToday(t, now));
+    const list = [...tdy.filter((t) => !settled(t, now)), ...tdy.filter((t) => settled(t, now))].map((t) => ({ id: t.id, t, today: true, now }));
+    sync(el.tasks, list, taskEls, makeTask, updateTask);
+    // あとで：案件ごと
+    const groups = groupTasks(later);
+    if (!groups.some((g) => g.tag === ui.addTo)) ui.addTo = null;
+    sync(el.laterBody, groups.map((g) => ({ id: "g:" + g.tag, g, now })), groupEls, makeGroup, updateGroup);
+    const laterN = later.filter((t) => !t.completed).length;
+    el.later2.hidden = !later.length;
+    setText(el.laterN, `${laterN}件`);
+    el.laterBtn.setAttribute("aria-expanded", String(data.ui.laterOpen));
+    el.laterBody.hidden = !data.ui.laterOpen;
+    if (focusAfter) { focusAfter = false; (el.later2.hidden ? el.todayBtn : el.laterBtn).focus({ preventScroll: true }); }
+    renderTags(); renderSplit();
+
+    const doneN = tdy.filter((t) => t.completed).length;
     const dNow = new Date(now);
     setText(el.tdate, `${dNow.getMonth() + 1}/${dNow.getDate()}(${WD[dNow.getDay()]})`);
-    el.tcount.innerHTML = `${doneN}<small> / ${vis.length}</small>`;
-    el.tcount.setAttribute("aria-label", `${vis.length}件中${doneN}件完了`);
+    el.tcount.innerHTML = `${doneN}<small> / ${tdy.length}</small>`;
+    el.tcount.setAttribute("aria-label", `${tdy.length}件中${doneN}件完了`);
     if (now - countPulse < 500) replay(el.tcount, "is-pop");
-    el.tbar.style.width = vis.length ? (doneN / vis.length) * 100 + "%" : "0%";
-    el.alldone.hidden = !(vis.length && doneN === vis.length);
-    el.notasks.hidden = vis.length > 0;
-    const next = vis.find((t) => !t.completed);
-    setText(el.mcount, `今日 ${doneN}/${vis.length}`);
-    setText(el.mnext, next ? "次：" + next.text : vis.length ? "ぜんぶ完了" : "予定なし");
+    el.tbar.style.width = tdy.length ? (doneN / tdy.length) * 100 + "%" : "0%";
+    el.alldone.hidden = !(tdy.length && doneN === tdy.length);
+    el.notasks.hidden = tdy.length > 0;
+    setText(el.notasks, laterN ? "今日やるものを、下の「あとで」から「今日へ」を押して選んでください。上の欄に新しく書くこともできます。" : "やることを1行書いて Enter キーを押すと、ここに並びます。終わったものにチェックを付けると、線が引かれます。");
+    const next = tdy.find((t) => !t.completed);
+    setText(el.mcount, `今日 ${doneN}/${tdy.length}`);
+    setText(el.mnext, next ? "次：" + next.text : tdy.length ? "ぜんぶ完了" : laterN ? `あとで ${laterN}件` : "予定なし");
   }
-  function addTask() {
-    const text = el.task.value.trim().slice(0, 120); if (!text) return;
-    const now = Date.now(), prev = dropSamples();
-    const t = { id: uid(), text, completed: false, createdAt: now, completedAt: 0, day: ymd(now), sample: false };
-    data.tasks = [t, ...data.tasks];
-    el.task.value = "";
-    ui.fresh = t.id; persist(); renderAll(); ui.fresh = null;
-    if (prev) toast("サンプルを片づけました", prev);
+
+  // 案件：使ったことのある名前をボタンで出す（空欄ならなし）。選んだままなので、同じ案件を続けて入れられる
+  function renderTags() {
+    const tags = knownTags().slice(0, 8), sig = tags.join("\n");
+    if (el.gchips.dataset.sig !== sig) { el.gchips.dataset.sig = sig; el.gchips.replaceChildren(...tags.map((x) => chip(x, x, false))); }
+    const v = el.tag.value.trim();
+    for (const c of el.gchips.children) c.setAttribute("aria-pressed", String(c.dataset.v === v));
   }
-  el.task.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addTask(); } });
-  el.tasks.addEventListener("click", (e) => {
+  el.gchips.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    const id = b.closest(".an-task")?.dataset.id;
-    if (b.classList.contains("an-chk")) {
+    el.tag.value = el.tag.value.trim() === b.dataset.v ? "" : b.dataset.v; // もう一度押すと外れる
+    renderTags(); el.task.focus({ preventScroll: true });
+  });
+  el.tag.addEventListener("input", renderTags);
+  el.tag.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); el.task.focus({ preventScroll: true }); } });
+
+  // 「案件_内容」の形で書いてきたものを、一度だけ「分けますか」と声をかける（勝手には変えない）
+  const splittable = () => data.tasks.filter((t) => !t.tag && !t.sample && splitTag(t.text, knownTags()));
+  function renderSplit() {
+    const list = data.ui.splitAsked ? [] : splittable();
+    el.split.hidden = list.length < 2;
+    if (el.split.hidden) return;
+    const names = [...new Set(list.map((t) => splitTag(t.text, knownTags()).tag))];
+    el.splitT.replaceChildren(h("b", null, `「案件_内容」の形のものが${list.length}件あります。`), `案件ごとにまとめますか？（${names.slice(0, 4).join("・")}${names.length > 4 ? " ほか" : ""}）`);
+  }
+  el.splitYes.addEventListener("click", () => {
+    const prev = snap(), known = knownTags(), ids = new Set(splittable().map((t) => t.id));
+    data.tasks = data.tasks.map((t) => (ids.has(t.id) ? { ...t, ...splitTag(t.text, known) } : t));
+    for (const t of data.tasks) if (ids.has(t.id) && !data.ui.tags.includes(t.tag)) data.ui.tags = pushTag(data.ui.tags, t.tag);
+    data.ui.splitAsked = true; persist(); renderAll();
+    toast(`${ids.size}件を案件ごとに分けました`, prev);
+    el.todayBtn.focus({ preventScroll: true });
+  });
+  el.splitNo.addEventListener("click", () => { data.ui.splitAsked = true; persist(); renderTasks(); el.todayBtn.focus({ preventScroll: true }); });
+
+  function addTask(inp, picked, later) {
+    const raw = inp.value.trim().slice(0, 120); if (!raw) return;
+    const known = knownTags(), sp = splitTag(raw, known);
+    // 案件を選んであるときは、知っている案件の名前で始まるときだけ分ける
+    const cut = sp && (!picked || known.includes(sp.tag)) ? sp : null;
+    const now = Date.now(), prev = dropSamples();
+    const t = { id: uid(), text: cut ? cut.text : raw, tag: cut ? cut.tag : picked, later, completed: false, createdAt: now, completedAt: 0, day: ymd(now), sample: false };
+    data.tasks = [t, ...data.tasks];
+    data.ui.tags = pushTag(data.ui.tags, t.tag);
+    inp.value = "";
+    ui.fresh = t.id; persist(); renderAll(); ui.fresh = null;
+    if (cut && !known.includes(cut.tag)) { // はじめての案件として読み取ったときは、元の文字に戻せるように
+      const plain = snap(); plain.tasks = plain.tasks.map((x) => (x.id === t.id ? { ...x, text: raw, tag: picked } : x));
+      toast(`案件「${cut.tag}」として入れました`, plain);
+    } else if (prev) toast("サンプルを片づけました", prev);
+  }
+  el.task.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addTask(el.task, cleanTag(el.tag.value), false); } });
+
+  function onTask(e) {
+    const b = e.target.closest("button"), a = b?.dataset.a; if (!a) return;
+    const id = b.closest(".an-task")?.dataset.id, t = data.tasks.find((x) => x.id === id);
+    if (a === "gadd") {
+      const g = b.closest(".an-grp");
+      ui.addTo = ui.addTo === g.dataset.tag ? null : g.dataset.tag;
+      renderTasks();
+      if (ui.addTo !== null) g.querySelector(".an-gin").focus({ preventScroll: true });
+    } else if (a === "gren") {
+      const from = b.closest(".an-grp").dataset.tag;
+      rename(b, from, (v) => { // 同じ名前の案件があれば、1つにまとまる
+        const to = cleanTag(v); if (!to) return;
+        data.tasks = data.tasks.map((x) => (x.tag === from ? { ...x, tag: to } : x));
+        data.ui.tags = [...new Set(data.ui.tags.map((x) => (x === from ? to : x)))];
+        if (el.tag.value.trim() === from) el.tag.value = to;
+        persist(); renderTasks();
+      });
+    } else if (!t) return;
+    else if (a === "chk") {
       const now = Date.now(); countPulse = now;
-      data.tasks = data.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed, completedAt: t.completed ? 0 : now } : t));
+      setTask(id, { completed: !t.completed, completedAt: t.completed ? 0 : now });
       persist(); renderTasks();
       setTimeout(() => renderTasks(), 850); // 線を引いてから、下へ
-    } else if (b.classList.contains("an-ren")) {
-      const t = data.tasks.find((x) => x.id === id); if (!t) return;
-      rename(b, t.text, (text) => { data.tasks = data.tasks.map((x) => (x.id === id ? { ...x, text } : x)); persist(); renderTasks(); });
-    } else if (b.classList.contains("an-x")) {
-      const prev = snap(); const t = data.tasks.find((x) => x.id === id);
+    } else if (a === "ren") {
+      // 案件つきのものは「案件_内容」の形で直す（案件もここで変えられる）
+      const full = t.tag ? `${t.tag}_${t.text}` : t.text;
+      rename(b, full, (v) => {
+        const known = knownTags(), was = t.tag ? null : splitTag(full, known), sp = splitTag(v, t.tag ? [...known, v.split(/[_＿]/)[0].trim()] : known);
+        const keep = !sp || (was && was.tag === sp.tag); // 分けないと決めてある文字は、分けないまま
+        setTask(id, keep ? { text: v, tag: "" } : sp);
+        if (!keep) data.ui.tags = pushTag(data.ui.tags, sp.tag);
+        persist(); renderTasks();
+      });
+    } else if (a === "mv") {
+      const box = b.closest(".an-tasks"), i = [...box.querySelectorAll(".an-mv:not([hidden])")].indexOf(b);
+      const now = Date.now();
+      setTask(id, t.later ? { later: false, day: ymd(now) } : { later: true });
+      persist(); renderTasks();
+      // 続けて選べるように、同じ場所の次のボタンへ
+      const rest = box.isConnected ? [...box.querySelectorAll(".an-mv:not([hidden])")] : [];
+      const to = rest[Math.min(i, rest.length - 1)] || (t.later && !el.later2.hidden ? el.laterBtn : el.todayBtn);
+      to.focus({ preventScroll: true });
+      el.live.textContent = t.later ? `「${t.text}」を今日やることに移しました` : `「${t.text}」をあとでに戻しました`;
+    } else if (a === "x") {
+      const prev = snap();
       data.tasks = data.tasks.filter((x) => x.id !== id);
-      persist(); renderAll(); toast(`「${t?.text ?? ""}」を削除しました`, prev);
+      persist(); renderAll(); toast(`「${t.text}」を削除しました`, prev);
     }
+  }
+  el.tasks.addEventListener("click", onTask);
+  el.laterBody.addEventListener("click", onTask);
+  el.laterBody.addEventListener("keydown", (e) => {
+    if (!e.target.classList.contains("an-gin") || e.isComposing) return;
+    const g = e.target.closest(".an-grp");
+    if (e.key === "Enter") { e.preventDefault(); addTask(e.target, g.dataset.tag, true); }
+    if (e.key === "Escape") { e.target.value = ""; ui.addTo = null; renderTasks(); g.querySelector(".an-gadd").focus({ preventScroll: true }); }
   });
+  el.laterBtn.addEventListener("click", () => { data.ui.laterOpen = !data.ui.laterOpen; persist(); renderTasks(); });
   el.todayBtn.addEventListener("click", () => { data.ui.todayOpen = !data.ui.todayOpen; persist(); renderChrome(); });
 
   /* ---------- 書き出し ---------- */
