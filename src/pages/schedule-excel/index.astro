@@ -12,7 +12,7 @@ const FAQ = [
   { q: "できたExcelはどのソフトで開けますか？", a: "Microsoft Excel（Windows・Mac）のほか、Googleスプレッドシート、Numbers でも開けます。日付と時刻はExcelの日付・時刻として入っているので、あとから並べ替えや計算もできます。" },
   { q: "Excelやメモ帳にある予定をまとめて入れられますか？", a: "「まとめて貼り付ける」を開いて、1行に1件ずつ貼り付けてください。「日付・開始・終了・内容・担当・備考」の順に、タブかカンマで区切ってあれば、「行に追加する」を押したときにそれぞれの欄へ振り分けます。Excelからコピーした表は、タブで区切られているので、そのまま貼り付けられます。日付は「2026/10/1」「10月1日」、時刻は「10:00」「10時」のような書き方でも読み取ります。" },
   { q: "Excelが入っていないスマホでも作れますか？", a: "作れます。入力もExcelファイルの組み立ても、ブラウザの中で行います。保存した .xlsx は、メールやチャットでそのまま送れます。" },
-  { q: "会社で決まっているExcelの書式で出せますか？", a: "このページでは、決まった書式には合わせられません。選べる形は「一覧表」「進行表」「担当別」の3つです。会社で決まっている書式に合わせた専用版をおつくりすることもできます。このページの「自社書式に合わせたツール制作を相談する」からお問い合わせください。" },
+  { q: "会社で決まっているExcelの書式で出せますか？", a: "このページでは、決まった書式には合わせられません。選べる形は「一覧表」「進行表」「担当別」の3つです。会社で決まっている書式に合わせた専用版をおつくりすることもできます。このページの「自社書式のツールを相談する」からお問い合わせください。" },
 ];
 
 const SCENES = {
@@ -48,8 +48,8 @@ const SCENES = {
 ---
 <ToolPage
   slug="schedule-excel"
-  title="進行表・予定表をExcelで作る｜スケジュール→Excelメーカー｜insemble tools"
-  description="社内イベントのタイムテーブル、研修の日程表、撮影や制作の予定表を、日付・時間・内容を入れるだけでExcel（.xlsx）にできる無料ツールです。一覧表・進行表・担当別の3つの形から選べて、罫線や印刷の設定も入ります。入力は送信しません。"
+  title="進行表・予定表をExcelに｜スケジュール→Excelメーカー｜insemble tools"
+  description="スケジュール→Excelメーカーは、日付・時間・内容を入れるだけで、進行表や予定表をExcel（.xlsx）で作れる無料ツールです。登録不要で、入力は送信しません。一覧表・進行表・担当別から形を選べ、罫線や印刷の設定も入ります。"
   ogTitle="スケジュール→Excelメーカー｜進行表や予定表が、そのままExcelに"
   h1="スケジュール→Excelメーカー｜進行表・予定表をExcelで作る無料ツール"
   lead={["入れた予定が、そのまま", "Excel", "に。"]}
@@ -96,13 +96,13 @@ const SCENES = {
     ],
     "btns": [
       [
-        "自社書式に合わせたツール制作を相談する",
+        "自社書式のツールを相談する",
         "https://www.insemble.co.jp/contact"
       ]
     ]
   }}
   appCategory="BusinessApplication"
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel sch" id="sch">
     <div class="sch-top">
@@ -159,7 +159,9 @@ const SCENES = {
           <button type="button" class="btn btn-ghost" id="sch-reset"><Icon name="reset" size={15} />リセット</button>
         </div>
       </div>
-      <div class="sch-prev" id="sch-prev"></div>
+      <!-- 表は横に長いので、枠の中で横にスクロールする。キーボードでも動かせるよう、枠にフォーカスできるようにしている -->
+      <p class="sch-scroll-hint">表は横にスクロールできます</p>
+      <div class="sch-prev" id="sch-prev" tabindex="0" role="region" aria-label="プレビューの表"></div>
     </section>
     <p class="sch-saved fld-hint" id="sch-saved" hidden><Icon name="check" size={13} />入力中の内容は、この端末のブラウザにだけ一時保存しています。<button type="button" id="sch-reset-all">入力をすべて消す</button></p>
   </div>
@@ -206,6 +208,10 @@ const SCENES = {
   .sch-prev-wrap{border-top:3px solid var(--ink);padding-top:var(--g-sm);margin-top:var(--g-xs)}
   .sch-prev-wrap[hidden]{display:none}
   .sch-prev{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff}
+  .sch-prev:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+  /* 横にスクロールできることの一言。表が枠より広くなりやすい、狭い画面だけに出す */
+  .sch-scroll-hint{display:none;font-size:13px;color:var(--muted);margin-bottom:6px}
+  @media(max-width:760px){.sch-scroll-hint{display:block}}
   .sch-prev table{border-collapse:collapse;min-width:100%;font-size:14px}
   .sch-prev td,.sch-prev th{border:1px solid #d6dbdf;padding:6px 10px;vertical-align:middle;white-space:nowrap;color:var(--ink)}
   .sch-prev td.wrap{white-space:pre-wrap;min-width:12em;overflow-wrap:anywhere}
@@ -219,4 +225,7 @@ const SCENES = {
   .sch-saved svg{color:var(--primary)}
   .sch-saved button{font:inherit;font-weight:700;color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 2px;cursor:pointer}
   @media (pointer:coarse){.sch-saved button{min-height:44px}}
+  /* 行を削除したときの「元に戻す」（お知らせの欄。schedule.js の say） */
+  .sch-undo{margin-left:auto;flex-shrink:0;align-self:center}
+  @media (pointer:coarse){.sch-undo{min-height:44px}}
 </style>

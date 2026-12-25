@@ -16,6 +16,9 @@ export function peopleForm(o) {
   const groups = stepper(o.groups, () => { last = "groups"; sync(); });
   const per = stepper(o.per, () => { last = "per"; sync(); });
 
+  /* 均等にしない（even: false）ときに「1つに何人か」ずつ区切るのは、最後に動かしたのが「1つに何人か」のときだけ。
+     「いくつに分けるか」を最後に動かしたときは、その数を保つため、均等にしない設定でも均等に分ける
+     （区切ると数が減ることがある。例：9人を4つ → 1つ3人ずつで3つになる）。グループ分けの FAQ もこの動きで書いている */
   function sizes(n) {
     const even = o.even ? o.even() : true;
     if (!even && last === "per") return splitSizes(n, Math.ceil(n / per.get()), { even: false, per: per.get() });
@@ -59,6 +62,29 @@ export function readRules(people, fields) {
     if (unknown.length) warnings.push(`条件に書いた「${unknown.slice(0, 5).join("」「")}」${unknown.length > 5 ? "ほか" : ""}は、参加者の欄に見つからないため、条件から外しました。参加者の欄と同じ書き方になっているか確かめてください。`);
   }
   return { rules, warnings };
+}
+
+/* 名前の欄のエラー（2人に満たないなど）を、欄と結ぶ。お知らせ（showMsgs）を出し直したあとに呼ぶ。
+   お知らせの中にエラー（.msg.err）があれば、欄に aria-invalid を付けて aria-describedby でその文を指す。なければ外す */
+export function fieldError(field, box) {
+  const msg = box?.querySelector(".msg.err");
+  if (msg) {
+    msg.id = `${field.id}-err`;
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", msg.id);
+  } else {
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  }
+}
+
+/* 結果ができたことを読み上げる。live はページに最初から置いてある role="status" の欄（結果の欄は作り直すので、その外に置く）。
+   同じ文でも読み上げ直すよう、いったん空にしてから入れる */
+export function announce(live, text) {
+  if (!live) return;
+  clearTimeout(live._t);
+  live.textContent = "";
+  live._t = setTimeout(() => { live.textContent = text; }, 120);
 }
 
 export const hasTags = (people) => people.some((p) => p.tag);

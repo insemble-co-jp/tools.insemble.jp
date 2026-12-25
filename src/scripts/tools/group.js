@@ -4,12 +4,13 @@
    振り分けは src/lib/arrange.js（条件の追加もそちら）
    =========================================================== */
 import { $, esc, svg, download, copyText, showMsgs, picker, sampleNames, SAMPLE_NOTE, canvasToBlob, fitText, FONT, INK, HUES, stamp, reveal, submitOnCtrlEnter } from "./common.js";
-import { peopleForm, readRules, hasTags } from "./people.js";
+import { peopleForm, readRules, hasTags, fieldError, announce } from "./people.js";
 import { arrange, randInt } from "../../lib/arrange.js";
 
 const form = $("#grp-form");
 const out = $("#grp-out");
 const msgs = $("#grp-msgs");
+const live = $("#grp-live"); // 結果ができたことの読み上げ（結果の欄は作り直すので、その外に置いた role="status"）
 const names = $("#grp-names");
 const even = $("#grp-even");
 const random = $("#grp-random");
@@ -42,12 +43,14 @@ function onNames() {
 names.addEventListener("input", onNames);
 even.addEventListener("change", pf.sync);
 
-function decide(scroll = true) {
+/* scroll：スマホで結果まで送る／quiet：読み上げない（開いたときの見本）／again：「もう一回シャッフル」から。分けられたら true */
+function decide({ scroll = true, quiet = false, again = false } = {}) {
   const { people, warnings } = pf.read();
   if (people.length < 2) {
     showMsgs(msgs, [["err", "グループに分けるには、2人以上の名前が必要です。参加者の欄に、1行に1人ずつ入れてください。"]]);
+    fieldError(names, msgs);
     names.focus();
-    return;
+    return false;
   }
   const sizes = pf.sizes();
   const { rules, warnings: rw } = readRules(people, [["apart", apart], ["together", together]]);
@@ -61,13 +64,16 @@ function decide(scroll = true) {
   if (marked.length > sizes.length) notes.push(["info", `リーダー（★）が${marked.length}人、グループが${sizes.length}つなので、リーダーが2人以上いるグループがあります。1グループに1人ずつにしたいときは、グループの数を${marked.length}にしてください。`]);
   else if (marked.length && marked.length < sizes.length && !leader.checked) notes.push(["info", `リーダー（★）のいないグループが${sizes.length - marked.length}つあります。「リーダーを決める」をオンにすると、そのグループだけランダムで決めます。`]);
   showMsgs(msgs, notes);
+  fieldError(names, msgs);
   // グループの中は、決まっているリーダーを先頭に
   const ordered = groups.map((g) => [...g.filter((i) => people[i].lead), ...g.filter((i) => !people[i].lead)]);
   // ★のいないグループのための、ランダムのリーダー（「リーダーを決める」がオンのときだけ表示）
   const randomLead = ordered.map((g) => (g.length && !g.some((i) => people[i].lead) ? g[randInt(g.length)] : -1));
   result = { people, groups: ordered, randomLead, sample: sample.on };
   draw();
+  if (!quiet) announce(live, `${again ? "グループを分け直しました" : "グループに分けました"}。${ordered.length}グループ・${people.length}人です。`);
   if (scroll && window.innerWidth <= 860) reveal(out);
+  return true;
 }
 
 form.addEventListener("submit", (e) => { e.preventDefault(); decide(); });
@@ -91,7 +97,7 @@ function draw() {
     <div class="out-head">
       <div>
         ${result.sample ? SAMPLE_NOTE("グループに分ける") : ""}
-        <p class="out-t"><b>${groups.length}</b>グループ・${people.length}人</p>
+        <h2 class="out-t"><b>${groups.length}</b>グループ・${people.length}人</h2>
         <p class="out-d">${[...new Set(groups.map((g) => g.length))].sort((a, b) => b - a).map((n) => `${n}人`).join("・")}のグループに分けました。${lead ? "リーダーには印を付けています。" : ""}</p>
       </div>
       <div class="acts">
@@ -103,8 +109,8 @@ function draw() {
       </div>
     </div>
     <div class="gp-grid">${groups.map((g, gi) => `
-      <section class="gp hue-${gi % 8} pop-in" style="animation-delay:${Math.min(gi * 40, 400)}ms" aria-label="${esc(groupName(gi))}">
-        <div class="gp-h"><b>${esc(groupName(gi))}</b><span>${g.length}人</span></div>
+      <section class="gp hue-${gi % 8} pop-in" style="animation-delay:${Math.min(gi * 40, 400)}ms" aria-labelledby="grp-t-${gi}">
+        <div class="gp-h"><h3 id="grp-t-${gi}">${esc(groupName(gi))}</h3><span>${g.length}人</span></div>
         <ol>${members(gi).map((i) => `<li>${esc(people[i].name)}${lead && isLead(gi, i) ? `<span class="gp-lead">${svg("crown", 12)}リーダー</span>` : ""}${tags && people[i].tag ? `<small>${esc(people[i].tag)}</small>` : ""}</li>`).join("")}</ol>
       </section>`).join("")}
     </div>`;
@@ -195,7 +201,8 @@ out.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-do]");
   if (!b || !result) return;
   const d = b.dataset.do;
-  if (d === "shuffle") decide(false);
+  // 結果の欄は作り直すので、押したボタンも消える。新しい「もう一回シャッフル」にフォーカスを戻す（ページの先頭へ飛ばないように）
+  if (d === "shuffle" && decide({ scroll: false, again: true })) out.querySelector('[data-do="shuffle"]')?.focus({ preventScroll: true });
   if (d === "copy") copyText(asText(), b);
   if (d === "csv") download(new Blob([asCsv()], { type: "text/csv;charset=utf-8" }), `グループ分け_${stamp()}.csv`);
   if (d === "image") {
@@ -211,9 +218,10 @@ out.addEventListener("click", async (e) => {
     spreadRow.hidden = true;
     leadNote.hidden = true;
     showMsgs(msgs, []);
+    fieldError(names, msgs);
     names.focus();
   }
 });
 
-/* 開いたときに、見本の名前でグループ分けの結果を出しておく */
-if (sample.on) { onNames(); decide(false); }
+/* 開いたときに、見本の名前でグループ分けの結果を出しておく（読み上げはしない） */
+if (sample.on) { onNames(); decide({ scroll: false, quiet: true }); }

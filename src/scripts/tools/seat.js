@@ -4,7 +4,7 @@
    振り分けは src/lib/arrange.js（条件の追加もそちら）
    =========================================================== */
 import { $, esc, svg, download, copyText, showMsgs, picker, sampleNames, SAMPLE_NOTE, canvasToBlob, roundRect, fitText, FONT, INK, HUES, stamp, reveal, submitOnCtrlEnter } from "./common.js";
-import { peopleForm, readRules } from "./people.js";
+import { peopleForm, readRules, fieldError, announce } from "./people.js";
 import { arrange } from "../../lib/arrange.js";
 
 const ROUND_MAX = 12; // 丸テーブルで見やすく並べられる人数
@@ -12,6 +12,7 @@ const ROUND_MAX = 12; // 丸テーブルで見やすく並べられる人数
 const form = $("#seat-form");
 const out = $("#seat-out");
 const msgs = $("#seat-msgs");
+const live = $("#seat-live"); // 結果ができたことの読み上げ（結果の欄は作り直すので、その外に置いた role="status"）
 const names = $("#seat-names");
 const apart = $("#seat-apart");
 const random = $("#seat-random");
@@ -23,12 +24,14 @@ const emptyHtml = out.innerHTML;
 
 let result = null; // { people, tables: number[][], shape }
 
-function decide(scroll = true) {
+/* scroll：スマホで結果まで送る／quiet：読み上げない（開いたときの見本）／again：「もう一回シャッフル」から。決められたら true */
+function decide({ scroll = true, quiet = false, again = false } = {}) {
   const { people, warnings } = pf.read();
   if (people.length < 2) {
     showMsgs(msgs, [["err", "席を決めるには、2人以上の名前が必要です。参加者の欄に、1行に1人ずつ入れてください。"]]);
+    fieldError(names, msgs);
     names.focus();
-    return;
+    return false;
   }
   const sizes = pf.sizes();
   const { rules, warnings: rw } = readRules(people, [["apart", apart]]);
@@ -36,9 +39,12 @@ function decide(scroll = true) {
   const notes = [...warnings, ...rw].map((w) => ["warn", w]);
   if (unmet > 0) notes.push(["warn", `人数の都合で、別の卓にしたい組み合わせのうち${unmet}組が同じ卓になりました。卓の数を増やすと、別々にしやすくなります。`]);
   showMsgs(msgs, notes);
+  fieldError(names, msgs);
   result = { people, tables: groups, shape: shape.get(), sample: sample.on };
-  draw(true);
+  draw();
+  if (!quiet) announce(live, `${again ? "席を決め直しました" : "座席表ができました"}。${groups.length}卓・${people.length}人です。`);
   if (scroll && window.innerWidth <= 860) reveal(out);
+  return true;
 }
 
 form.addEventListener("submit", (e) => { e.preventDefault(); decide(); });
@@ -58,15 +64,16 @@ function tableHtml(members, ti, capacity) {
       const a = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
       // 半径35%：横の名前（幅29%）が枠からはみ出さず、卓（半径19%）にも重ならない
       const left = 50 + 35 * Math.cos(a), top = 50 + 35 * Math.sin(a);
-      return seatHtml(p, i, p ? "" : "empty", `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%`);
+      return seatHtml(p, i, p ? "" : "st-empty", `left:${left.toFixed(2)}%;top:${top.toFixed(2)}%`);
     }).join("")}</div>`;
   } else {
     // 向かい合わせ：1人目が左、2人目がその向かい（右）…
     const rows = Math.ceil(seats.length / 2);
-    body = `<div class="st-long">${seats.map((p, i) => seatHtml(p, i, (i % 2 ? "r" : "l") + (p ? "" : " empty"), `grid-row:${Math.floor(i / 2) + 1}`)).join("")}<div class="st-board" style="grid-row:1 / ${rows + 1}"></div></div>`;
+    body = `<div class="st-long">${seats.map((p, i) => seatHtml(p, i, (i % 2 ? "r" : "l") + (p ? "" : " st-empty"), `grid-row:${Math.floor(i / 2) + 1}`)).join("")}<div class="st-board" style="grid-row:1 / ${rows + 1}"></div></div>`;
   }
-  return `<section class="st-table hue-${ti % 8}" aria-label="${ti + 1}卓">
-    <div class="st-h"><b>${ti + 1}卓</b><span>${ppl.length}人</span></div>
+  // 空席は st-empty（共通の .empty＝「まだ結果がないとき」の表示とぶつからないように）。卓の名前は見出し（読み上げで卓ごとに移れる）
+  return `<section class="st-table hue-${ti % 8}" aria-labelledby="seat-t-${ti}">
+    <div class="st-h"><h3 id="seat-t-${ti}">${ti + 1}卓</h3><span>${ppl.length}人</span></div>
     ${body}
   </section>`;
 }
@@ -79,7 +86,7 @@ function draw() {
     <div class="out-head">
       <div>
         ${result.sample ? SAMPLE_NOTE("席を決める") : ""}
-        <p class="out-t">座席表 <b>${tables.length}</b>卓・${people.length}人</p>
+        <h2 class="out-t">座席表 <b>${tables.length}</b>卓・${people.length}人</h2>
         <p class="out-d">${result.shape === "round" && !roundTooMany ? "丸テーブルで表示しています。いちばん上の席から時計回りに並んでいます。" : `${roundTooMany ? `丸テーブルで表示できるのは1卓${ROUND_MAX}人までなので、長机で表示しています。` : "長机で表示しています。"}左右の席が向かい合わせです。`}</p>
       </div>
       <div class="acts">
@@ -201,7 +208,8 @@ out.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-do]");
   if (!b || !result) return;
   const d = b.dataset.do;
-  if (d === "shuffle") decide(false);
+  // 結果の欄は作り直すので、押したボタンも消える。新しい「もう一回シャッフル」にフォーカスを戻す（ページの先頭へ飛ばないように）
+  if (d === "shuffle" && decide({ scroll: false, again: true })) out.querySelector('[data-do="shuffle"]')?.focus({ preventScroll: true });
   if (d === "copy") copyText(asText(), b);
   if (d === "image") {
     try { download(await toImage(), `座席表_${stamp()}.png`); }
@@ -214,9 +222,10 @@ out.addEventListener("click", async (e) => {
     pf.reset();
     apart.value = "";
     showMsgs(msgs, []);
+    fieldError(names, msgs);
     names.focus();
   }
 });
 
-/* 開いたときに、見本の名前で座席表を出しておく */
-if (sample.on) decide(false);
+/* 開いたときに、見本の名前で座席表を出しておく（読み上げはしない） */
+if (sample.on) decide({ scroll: false, quiet: true });

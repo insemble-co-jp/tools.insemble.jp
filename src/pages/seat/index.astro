@@ -50,8 +50,8 @@ const SCENES = {
 ---
 <ToolPage
   slug="seat"
-  title="席順メーカー｜飲み会・懇親会の席順をランダムに決めて座席表を作る無料ツール｜insemble tools"
-  description="席順メーカーは、名前を入れるだけで、忘年会・歓迎会・送別会など飲み会や懇親会の席順をランダムに決めて座席表を作る無料ツールです。登録不要で、名前は送信も保存もしません。卓の数や1卓の人数に合わせて配置し、別の卓にしたい2人も指定できます。座席表は画像で保存でき、文字でもコピーできます。"
+  title="席順メーカー｜飲み会の席順をランダムに決める無料ツール｜insemble tools"
+  description="席順メーカーは、名前を入れるだけで飲み会や懇親会の席順をランダムに決め、座席表を作る無料ツールです。登録不要で、名前は送信も保存もしません。卓の数や人数に合わせて配置でき、別の卓にしたい2人も指定できます。座席表は画像で保存できます。"
   ogTitle="席順メーカー｜飲み会・懇親会の席決めを、1クリックに"
   h1="席順メーカー｜飲み会・懇親会の席順を決める無料ツール"
   lead={["幹事の席決めを、", "1クリック", "に。"]}
@@ -99,12 +99,12 @@ const SCENES = {
     ],
     "btns": [
       [
-        "イベント案内ページの制作を相談する",
+        "案内ページの制作を相談する",
         "https://www.insemble.co.jp/contact"
       ]
     ]
   }}
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel">
     <div class="tp-split">
@@ -140,6 +140,8 @@ const SCENES = {
         </details>
         <button type="submit" class="btn btn-primary btn-lg btn-block"><Icon name="shuffle" size={18} />席を決める</button>
         <div class="msgs" id="seat-msgs"></div>
+        <!-- 座席表ができたことの読み上げ（結果の欄は作り直すので、その外に最初から置いておく） -->
+        <p class="sr-only" id="seat-live" role="status"></p>
       </form>
 
       <div class="tp-out" id="seat-out">
@@ -161,8 +163,11 @@ const SCENES = {
   .st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--g-md) var(--g-sm)}
   .st-table{min-width:0}
   .st-h{display:flex;align-items:baseline;gap:8px;padding-bottom:8px;margin-bottom:12px;border-bottom:3px solid var(--hue)}
-  .st-h b{font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--ink)}
+  .st-h h3{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1.4;color:var(--ink);word-break:auto-phrase;text-wrap:balance}
   .st-h span{font-size:13px;color:var(--muted)}
+  /* 名前の欄のエラー（seat.js の fieldError が aria-invalid を付ける）。補足は、入りきらなければラベルの下の行へ */
+  .ta[aria-invalid="true"],.ta[aria-invalid="true"]:focus{border-color:var(--err)}
+  #seat-form .fld-l{flex-wrap:wrap}
   /* 長机：左右に向かい合う */
   .st-long{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:8px 10px;align-items:center}
   .st-board{grid-column:2;grid-row:1/-1;align-self:stretch;border-radius:8px;background:var(--paper);border:1.5px solid var(--line-2);min-height:40px}
@@ -170,8 +175,9 @@ const SCENES = {
   .st-seat::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--hue);flex-shrink:0}
   .st-seat.l{grid-column:1}
   .st-seat.r{grid-column:3}
-  .st-seat.empty{border-style:dashed;color:var(--muted);font-weight:500}
-  .st-seat.empty::before{background:var(--line-2)}
+  /* 空席。共通の .empty（まだ結果がないときの表示）とぶつからないよう、st-empty にしている */
+  .st-seat.st-empty{border-style:dashed;color:var(--muted);font-weight:500}
+  .st-seat.st-empty::before{background:var(--line-2)}
   /* 丸テーブル：円のまわりに並べる */
   .st-round{position:relative;width:100%;max-width:300px;margin:0 auto;aspect-ratio:1/1}
   .st-round::before{content:"";position:absolute;inset:31%;border-radius:50%;background:var(--paper);border:1.5px solid var(--line-2)}

@@ -7,7 +7,7 @@ import NamesField from "../../components/tools/NamesField.astro";
 
 const FAQ = [
   { q: "入れた名前はどこかに送られますか？", a: "送られません。グループ分けは、すべてお使いのブラウザの中で行います。名前が運営者のサーバーに届くことはなく、保存もしません。" },
-  { q: "人数が割り切れないときは、どう分かれますか？", a: "「人数をなるべく均等にする」がオンなら、グループの人数の差が1人以内になるように分けます。オフにすると、1グループの人数ずつ区切り、余った人を最後のグループにまとめます。" },
+  { q: "人数が割り切れないときは、どう分かれますか？", a: "「人数をなるべく均等にする」がオンなら、グループの人数の差が1人以内になるように分けます。オフにして「1グループの人数」を決めたときは、その人数ずつ区切り、余った人を最後のグループにまとめます（例：14人を4人ずつなら、4人・4人・4人・2人）。「グループの数」を決めたときは、その数を保つため、オフでも人数の差が1人以内になるように分けます。" },
   { q: "部署や男女がばらけるように分けられますか？", a: "できます。名前のあとに「,」かタブで部署を書くと（例：田中,営業）、「部署などをばらけさせる」が選べるようになります。部署の代わりに「男」「女」や学年を書けば、それがばらけるように分けます。Excelの2列をそのまま貼り付けても読み取れます。" },
   { q: "「この2人は別のグループに」はできますか？", a: "できます。「条件をつける」を開き、別のグループにしたい2人、または同じグループにしたい2人を、1行に1組ずつ書いてください（例：田中 佐藤）。できるかぎり守るように分けます。人数の都合でどうしても守れないときは、そのことをお知らせします。" },
   { q: "前回とちがう組み合わせにできますか？", a: "できます。前回の結果はどこにも残らないので、前回同じグループだった人どうしを「条件をつける」の「別のグループにしたい組み合わせ」に書いてください。1行に前回のグループの全員を並べて書くと（例：田中 佐藤 鈴木）、その全員ができるかぎり別々のグループに入り、前回と組み合わせが重なりにくくなります。" },
@@ -53,8 +53,8 @@ const SCENES = {
 ---
 <ToolPage
   slug="group"
-  title="グループ分けメーカー｜班分け・チーム分けを均等にランダムで決める無料ツール｜insemble tools"
-  description="グループ分けメーカーは、名前を入れるだけで、研修・授業・ワークショップの班分けやチーム分けを均等にランダムで決める無料ツールです。登録不要で、名前は送信も保存もしません。部署や男女をばらけさせる、リーダーを各班に1人ずつ入れる、2人を別の班にするなどの指定もでき、結果はコピー・画像・CSVで保存できます。"
+  title="チーム分け・班分けをランダムに｜グループ分けメーカー｜insemble tools"
+  description="グループ分けメーカーは、名前を入れるだけでチーム分けや班分けを均等にランダムで決める無料ツールです。登録不要で、名前は送信も保存もしません。部署をばらけさせる、リーダーを各班に入れるなどの指定もでき、結果は画像やCSVで保存できます。"
   ogTitle="グループ分けメーカー｜研修・授業の班分けを、もう悩まない"
   h1="グループ分けメーカー｜研修・授業の班分けを均等にする無料ツール"
   lead={["誰と誰を組ませるか、", "もう悩まない", "。"]}
@@ -101,12 +101,12 @@ const SCENES = {
     ],
     "btns": [
       [
-        "研修・名簿業務のツール制作を相談する",
+        "名簿業務のツールを相談する",
         "https://www.insemble.co.jp/contact"
       ]
     ]
   }}
-  updated="2026-11-18"
+  updated="2026-12-25"
 >
   <div class="tp-panel">
     <div class="tp-split">
@@ -150,6 +150,8 @@ const SCENES = {
         </details>
         <button type="submit" class="btn btn-primary btn-lg btn-block"><Icon name="shuffle" size={18} />グループに分ける</button>
         <div class="msgs" id="grp-msgs"></div>
+        <!-- グループに分けたことの読み上げ（結果の欄は作り直すので、その外に最初から置いておく） -->
+        <p class="sr-only" id="grp-live" role="status"></p>
       </form>
 
       <div class="tp-out" id="grp-out">
@@ -171,7 +173,7 @@ const SCENES = {
   .gp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:var(--g-md) var(--g-md)}
   .gp{min-width:0}
   .gp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:3px solid var(--hue)}
-  .gp-h b{font-family:var(--font-display);font-weight:800;font-size:19px;color:var(--ink)}
+  .gp-h h3{font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.4;color:var(--ink);word-break:auto-phrase;text-wrap:balance}
   .gp-h span{font-size:13px;color:var(--muted)}
   .gp ol{list-style:none}
   .gp li{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
@@ -179,5 +181,10 @@ const SCENES = {
   .gp li small{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
   .grp-lead-note{font-size:14px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:10px;padding:8px 12px;margin-top:-8px}
   .grp-lead-note[hidden]{display:none}
-  .gp-lead{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:99px;padding:1px 8px;white-space:nowrap}
+  .gp-lead{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:99px;padding:1px 8px;white-space:nowrap}
+  /* 名前の欄のエラー（group.js の fieldError が aria-invalid を付ける） */
+  .ta[aria-invalid="true"],.ta[aria-invalid="true"]:focus{border-color:var(--err)}
+  /* 参加者の補足（★・「,」の説明）が長いので、入りきらなければラベルの下の行へ回す。人数（12人）は途中で折り返さない */
+  #grp-form .fld-l{flex-wrap:wrap}
+  #grp-names-count{white-space:nowrap}
 </style>

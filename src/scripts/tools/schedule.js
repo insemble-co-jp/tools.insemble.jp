@@ -84,12 +84,43 @@ function clean(r) {
 }
 const pad2 = (t) => { const [h, m] = String(t).split(":"); return `${h.padStart(2, "0")}:${m}`; };
 
+/* ---------- お知らせ ----------
+   say：操作の結果を出す（同じ文でも出し直す）。ids は文に付ける id（入力欄の aria-describedby と結ぶ）。
+   直前に消した1行があれば、先頭に「元に戻す」を添える。
+   rowMsgs：入力から決まる注意（終了が開始より前）。中身が変わったときだけ出し直す（1文字打つたびに作り直して、読み上げが繰り返されないように） */
+let undo = null; // { row, at, label }：直前に削除した1行。行を足す・動かす・並べ替える・貼り付ける・消すと、なくなる（drawRows）
+let msgKey = "";
+const msgState = (list, ids) => JSON.stringify([list, ids, undo ? undo.row.id : 0]);
+function say(list, ids = []) {
+  msgKey = msgState(list, ids);
+  showMsgs(el.msgs, list);
+  ids.forEach((id, k) => { if (id && el.msgs.children[k]) el.msgs.children[k].id = id; });
+  if (undo) el.msgs.insertAdjacentHTML("afterbegin", `<p class="msg info" role="status">${svg("info", 15)}<span>${esc(undo.label)}を削除しました。</span><button type="button" class="btn btn-ghost btn-sm sch-undo" data-undo>元に戻す</button></p>`);
+}
+const badTime = (r) => !!(r.start && r.end && r.end < r.start);
+const warnId = (r) => `sch-warn-${r.id}`;
+function rowMsgs() {
+  const bad = rows.map((r, i) => [r, i]).filter(([r]) => badTime(r)).slice(0, 3);
+  const list = bad.map(([, i]) => ["warn", `${i + 1}行目は、終了の時刻が開始より前になっています。時刻を確かめてください。`]);
+  const ids = bad.map(([r]) => warnId(r));
+  if (msgState(list, ids) !== msgKey) say(list, ids);
+}
+/* 終了の欄：開始より前なら、注意の色に加えて aria-invalid を付け、注意の文（rowMsgs の id）と結ぶ */
+const endAttrs = (r) => (badTime(r) ? ` aria-invalid="true" aria-describedby="${warnId(r)}"` : "");
+function markEnd(inp, r) {
+  const bad = badTime(r);
+  inp.classList.toggle("warn", bad);
+  if (bad) { inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", warnId(r)); }
+  else { inp.removeAttribute("aria-invalid"); inp.removeAttribute("aria-describedby"); }
+}
+
 /* ---------- 行 ---------- */
 function rowHtml(r, i) {
   const f = ([k, label, type]) => {
-    const warn = k === "end" && r.start && r.end && r.end < r.start ? " warn" : "";
+    const end = k === "end";
+    const warn = end && badTime(r) ? " warn" : "";
     const attrs = type === "text" ? `type="text" maxlength="${k === "who" ? 100 : 500}" autocomplete="off"` : `type="${type}"`;
-    return `<label class="sch-f ${k}"><span class="sch-lbl">${label}</span><input class="inp${warn}" ${attrs} data-k="${k}" value="${esc(r[k])}" aria-label="${i + 1}行目の${label}" ${k === "title" ? 'placeholder="例：開場・受付"' : ""}/></label>`;
+    return `<label class="sch-f ${k}"><span class="sch-lbl">${label}</span><input class="inp${warn}" ${attrs} data-k="${k}" value="${esc(r[k])}" aria-label="${i + 1}行目の${label}"${end ? endAttrs(r) : ""} ${k === "title" ? 'placeholder="例：開場・受付"' : ""}/></label>`;
   };
   return `<li class="sch-row" data-id="${r.id}">
     <span class="sch-n" aria-hidden="true"></span>
@@ -103,7 +134,9 @@ function rowHtml(r, i) {
   </li>`;
 }
 
-function drawRows(focus) {
+/* keepUndo：行を削除したときだけ true（「元に戻す」を残す） */
+function drawRows(focus, keepUndo = false) {
+  if (!keepUndo) undo = null;
   el.rows.innerHTML = rows.map(rowHtml).join("");
   el.empty.hidden = rows.length > 0;
   el.head.hidden = rows.length === 0;
@@ -121,7 +154,7 @@ function drawRows(focus) {
 }
 
 function add(after) {
-  if (rows.length >= MAX_ROWS) return showMsgs(el.msgs, [["warn", `予定は${MAX_ROWS}行まで入れられます。使わない行を削除するか、表を分けて作ってください。`]]);
+  if (rows.length >= MAX_ROWS) return say([["warn", `予定は${MAX_ROWS}行まで入れられます。使わない行を削除するか、表を分けて作ってください。`]]);
   const prev = after ?? rows[rows.length - 1];
   // 前の行の日付と終了時刻を引き継ぐ（続けて入れやすいように）
   const r = { ...blank(), date: prev?.date || today(), start: prev?.end || "" };
@@ -138,10 +171,7 @@ el.rows.addEventListener("input", (e) => {
   const r = rows.find((x) => x.id === Number(inp.closest(".sch-row").dataset.id));
   if (!r) return;
   r[inp.dataset.k] = inp.value;
-  if (inp.dataset.k === "start" || inp.dataset.k === "end") {
-    const endInp = inp.closest(".sch-row").querySelector('[data-k="end"]');
-    endInp.classList.toggle("warn", !!(r.start && r.end && r.end < r.start));
-  }
+  if (inp.dataset.k === "start" || inp.dataset.k === "end") markEnd(inp.closest(".sch-row").querySelector('[data-k="end"]'), r);
   save();
   preview();
 });
@@ -166,11 +196,24 @@ el.rows.addEventListener("click", (e) => {
   if (d === "down" && i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; drawRows(); focusCtl(id, "down"); }
   if (d === "dup") { const c = { ...rows[i], id: ++seq }; rows.splice(i + 1, 0, c); drawRows([c.id, "title", "moved"]); }
   if (d === "del") {
-    rows.splice(i, 1);
-    drawRows();
+    const [gone] = rows.splice(i, 1);
+    // 中身のある行は、お知らせの欄に「元に戻す」を出す（時間では消さない。次に行を足す・動かすなどしたら消える）
+    if (!isEmpty(gone)) {
+      const t = [...gone.title.trim()]; // 絵文字を途中で切らないよう、文字ごとに数える
+      undo = { row: gone, at: i, label: `${i + 1}行目${t.length ? `「${t.length > 20 ? t.slice(0, 20).join("") + "…" : t.join("")}」` : ""}` };
+    }
+    drawRows(null, !isEmpty(gone));
     const next = rows[Math.min(i, rows.length - 1)];
     if (next) focusCtl(next.id, "del"); else el.add.focus();
   }
+  save();
+});
+/* 「元に戻す」：消した行を元の位置に戻し、その行の「内容」にフォーカスを移す */
+el.msgs.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-undo]") || !undo) return;
+  const { row, at } = undo;
+  rows.splice(Math.min(at, rows.length), 0, row);
+  drawRows([row.id, "title", "moved"]);
   save();
 });
 const focusCtl = (id, d) => {
@@ -205,7 +248,7 @@ function toTime(s) {
 }
 el.pasteGo.addEventListener("click", () => {
   const lines = el.paste.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return showMsgs(el.msgs, [["warn", "貼り付ける欄が空です。予定を1行に1件ずつ貼り付けてから、「行に追加する」を押してください。"]]);
+  if (!lines.length) return say([["warn", "貼り付ける欄が空です。予定を1行に1件ずつ貼り付けてから、「行に追加する」を押してください。"]]);
   let added = 0;
   const unread = [], over = []; // 読み取れなかった行・上限で入らなかった行（欄に残して、直してもう一度押せるようにする）
   for (const line of lines) {
@@ -236,7 +279,7 @@ el.pasteGo.addEventListener("click", () => {
   if (added) msgs.push(["ok", `${added}件を追加しました。日付や時刻が正しい欄に入っているか、確かめてください。`]);
   if (unread.length) msgs.push(["warn", `${added ? `${unread.length}行は` : ""}予定として読み取れませんでした。日付のほかに、時刻か内容が入っているか確かめてください。読み取れなかった行は、貼り付ける欄に残しています。`]);
   if (over.length) msgs.push(["warn", `予定は${MAX_ROWS}行まで入れられるため、${over.length}行は追加していません。使わない行を削除するか、表を分けて作ってください。追加していない行は、貼り付ける欄に残しています。`]);
-  showMsgs(el.msgs, msgs);
+  say(msgs);
 });
 
 /* ---------- プレビュー（Excelと同じ sheet model から描く） ---------- */
@@ -262,7 +305,9 @@ function model() {
 }
 
 /* 見本：予定もタイトルもまだ無いときだけ、見本の予定でプレビューを出す（表の形を切り替えると見本も切り替わる）。
-   見本は行に入れず、一時保存もしない。書き出しのボタンは、自分の予定を入れてから出す */
+   見本は行に入れず、一時保存もしない。書き出しのボタンは、自分の予定を入れてから出す。
+   タイトルは選んだ表の形に合わせる（形を足したときは「予定表」になる） */
+const SAMPLE_TITLE = { list: "社内イベント 予定一覧（見本）", timetable: "社内イベント 進行表（見本）", person: "社内イベント 担当別の予定（見本）" };
 function sampleEntries() {
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const d1 = day(7), d2 = day(8);
@@ -284,10 +329,9 @@ function preview() {
   el.acts.hidden = isSample;
   el.prevWrap.hidden = list.length === 0 && !isSample;
   el.saved.hidden = list.length === 0 && !el.title.value;
-  const warns = rows.map((r, i) => (r.start && r.end && r.end < r.start ? `${i + 1}行目は、終了の時刻が開始より前になっています。時刻を確かめてください。` : null)).filter(Boolean);
-  showMsgs(el.msgs, warns.slice(0, 3).map((w) => ["warn", w]));
+  rowMsgs();
   if (!list.length && !isSample) { el.prev.innerHTML = ""; return; }
-  const m = isSample ? getTemplate(tpl.get()).build(sampleEntries(), { title: "社内イベント 進行表（見本）", note: note() }) : model();
+  const m = isSample ? getTemplate(tpl.get()).build(sampleEntries(), { title: SAMPLE_TITLE[tpl.get()] || "社内イベント 予定表（見本）", note: note() }) : model();
   const merged = new Set(m.merges.map((r) => Number(r.match(/\d+/)[0])));
   const n = m.cols.length;
   el.prev.innerHTML = `<table><tbody>${m.rows.map((row, ri) => {
@@ -303,17 +347,17 @@ function preview() {
 
 /* ---------- 書き出し ---------- */
 el.xlsx.addEventListener("click", async () => {
-  if (!entries().length) return showMsgs(el.msgs, [["err", "保存する予定がまだありません。「予定を追加」から1件以上入れてください。"]]);
+  if (!entries().length) return say([["err", "保存する予定がまだありません。「予定を追加」から1件以上入れてください。"]]);
   try {
     const blob = await buildXlsx(model());
     download(blob, `${safeName(docTitle(), "スケジュール")}_${stamp()}.xlsx`);
     flash(el.xlsx, "保存しました");
   } catch (e) {
-    showMsgs(el.msgs, [["err", "Excelファイルを作れませんでした。ページを読み込み直して、もう一度お試しください。"]]);
+    say([["err", "Excelファイルを作れませんでした。ページを読み込み直して、もう一度お試しください。"]]);
   }
 });
 el.csv.addEventListener("click", () => {
-  if (!entries().length) return showMsgs(el.msgs, [["err", "保存する予定がまだありません。「予定を追加」から1件以上入れてください。"]]);
+  if (!entries().length) return say([["err", "保存する予定がまだありません。「予定を追加」から1件以上入れてください。"]]);
   download(new Blob([toCsv(entries())], { type: "text/csv;charset=utf-8" }), `${safeName(docTitle(), "スケジュール")}_${stamp()}.csv`);
   flash(el.csv, "保存しました");
 });
@@ -325,7 +369,7 @@ function resetAll() {
   el.tplDesc.textContent = TEMPLATES[0].desc;
   try { localStorage.removeItem(KEY); } catch (e) {}
   drawRows();
-  showMsgs(el.msgs, []);
+  say([]);
   el.add.focus();
 }
 el.reset.addEventListener("click", resetAll);
