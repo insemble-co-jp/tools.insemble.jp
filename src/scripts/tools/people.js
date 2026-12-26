@@ -80,7 +80,7 @@ export function fieldError(field, box) {
 
 /* 結果ができたことを読み上げる。live はページに最初から置いてある role="status" の欄（結果の欄は作り直すので、その外に置く）。
    同じ文でも読み上げ直すよう、いったん空にしてから入れる */
-export function announce(live, text) {
+export function announceIn(live, text) {
   if (!live) return;
   clearTimeout(live._t);
   live.textContent = "";

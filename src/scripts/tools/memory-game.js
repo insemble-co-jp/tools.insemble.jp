@@ -6,7 +6,7 @@
    - カードの名前は「3枚目：うら」→ めくると「3枚目：ねこ」→ そろうと「3枚目：ねこ（そろった）」
    - めくった結果・手番・終わりは、作り直さない読み上げ欄（#mm-say）に書く
    =========================================================== */
-import { $, showMsgs, picker, stepper, reveal } from "./common.js";
+import { $, showMsgs, picker, stepper, reveal, liveSay, inertOutside } from "./common.js";
 import { shuffle } from "../../lib/arrange.js";
 import { PICTURE_SETS } from "../../data/picture-sets.js";
 import { pictureInput, faceHTML } from "./pictures.js";
@@ -72,12 +72,7 @@ function summary() {
 summary();
 
 /* ---------- 読み上げ（盤面の外の role="status"。作り直さず、中身だけ書き換える） ---------- */
-let lastSay = "";
-function say(text) {
-  // 同じ文が続くと読まれないので、そのときは末尾に空白を足して変える
-  lastSay = text && text === lastSay ? text + "\u00a0" : text;
-  el.say.textContent = lastSay;
-}
+const say = liveSay(el.say);
 
 /* ---------- 画面で遊ぶ ---------- */
 let game = null; // { deck, open, done, turn, scores, flips, players, lock, back, t0, tEnd, timer }
@@ -235,16 +230,7 @@ function finish(label) {
 
 /* ---------- 大きく表示（タブレットを机に置いて遊ぶときなど） ----------
    iPhone の Safari は要素の全画面表示（requestFullscreen）ができないので、CSS（.full）で画面いっぱいに出す。
-   全画面にできるブラウザでは、あわせて全画面にする。表示中は裏のページを inert にして、Tab で見えない所へ移らないようにする。
-   読み上げの欄（Base.astro の #sr-status など）は inert にすると読まれなくなるので外す（roulette.js と同じ） */
-const LIVE = '[role="status"],[role="alert"],[aria-live]';
-let inerted = [];
-function inertOutside(node, on) {
-  if (!on) { inerted.forEach((n) => { n.inert = false; }); inerted = []; return; }
-  for (let n = node; n.parentElement && n !== document.body; n = n.parentElement) {
-    for (const s of n.parentElement.children) if (s !== n && !s.inert && !s.matches(LIVE)) { s.inert = true; inerted.push(s); }
-  }
-}
+   全画面にできるブラウザでは、あわせて全画面にする。表示中は裏のページを inert にして、Tab で見えない所へ移らないようにする（common.js の inertOutside） */
 function setFull(on) {
   el.stage.classList.toggle("full", on);
   document.body.classList.toggle("mm-lock", on);

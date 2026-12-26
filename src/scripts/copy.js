@@ -4,8 +4,8 @@
    announce() は、結果を読み上げる共通の部品（ブラウザ側だけで呼ぶ）
    =========================================================== */
 import { svg } from "../lib/icons.js";
+import { esc } from "./util.js";
 
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* 読み上げ：Base.astro がページに1つずつ置いた空の欄（#sr-status＝ふつう／#sr-alert＝エラー）に文言を入れる。
    ボタンの文字を書き換えるだけでは、スクリーンリーダーに伝わらないことがあるため（WCAG 4.1.3）。

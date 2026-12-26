@@ -98,14 +98,15 @@ src/
     ogp/Glossary.astro   用語集（本文は最初から HTML に出す）
     tools/NamesField / Stepper .astro   名前の欄（1行1人）・−／＋の数字欄
   scripts/
+    util.js            どのページでも使う小さな部品（$・$$・esc・reduceMotion）。読み込んでも何も起きない
     site.js            ヘッダーの背景（ページ内リンクはブラウザの標準の動きに任せ、止まる位置は global.css の scroll-padding-top で空ける）
     copy.js            コピーボタン（Astro 側とブラウザ側の両方で使う）と、読み上げのお知らせ announce()（Base.astro の #sr-status / #sr-alert に書く）
     faq.js             よくある質問の開閉・カテゴリ
     hub.js             ハブの検索（入力で絞り込み・URLならツールへ）・お気に入り／最近使った
     ogp/page.js        OGPチェッカーの入力・最近のURL・用語集
     ogp/results.js     結果パネル（直すところ／プレビュー／タグ一覧／コード）・シェア
-    tools/common.js    端末内ツールの共通（esc・コピー・ダウンロード・お知らせ・数字欄・画像の書き出し）
-    tools/people.js    席順・グループ分けの共通（人数の連動・条件の読み取り）
+    tools/common.js    端末内ツールの共通（util.js の部品のまとめ・コピー・ダウンロード・お知らせ・数字欄・画像の書き出し・読み上げ欄の liveSay・大きく表示の inertOutside）
+    tools/people.js    席順・グループ分けの共通（人数の連動・条件の読み取り・結果の読み上げ announceIn）
     tools/pdf.js / seat.js / schedule.js / roulette.js / group.js  各ツールの動き
   data/
     hub.js             ★ツールのカタログ（CATS / TOOLS / FAQ / TRUST / CHANGELOG）

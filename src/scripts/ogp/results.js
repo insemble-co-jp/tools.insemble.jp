@@ -6,11 +6,10 @@
 import { svg, toolSvg } from "../../lib/icons.js";
 import { PLATFORMS, FRAMEWORKS, frameworkCode } from "../../lib/ogp-code.js";
 import { copyBtn, onCopy } from "../copy.js";
+import { esc, reduceMotion } from "../util.js";
 
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const httpUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 const tone = (score) => (score >= 80 ? "ok" : score >= 50 ? "warn" : "err");
-const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 /* 新しいタブで開くリンクの目印（components/NewTab.astro と同じ形） */
 const NEW_TAB = `<svg class="nt-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></svg><span class="sr-only">（新しいタブで開きます）</span>`;
 

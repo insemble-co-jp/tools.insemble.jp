@@ -6,13 +6,13 @@
      固定ヘッダーの高さぶんは CSS の scroll-padding-top（global.css）で空け、
      なめらかに動かすかどうかも CSS（prefers-reduced-motion）で決める
    =========================================================== */
+import { reduceMotion } from "./util.js";
 
 /* JS から移動させたいとき（⌘K で検索欄へ、など）。scroll-padding-top と「動きを減らす」設定に従う */
 export function goTo(hash) {
   const el = document.querySelector(hash);
   if (!el) return false;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  el.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
   return true;
 }
 

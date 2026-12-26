@@ -4,7 +4,7 @@
    振り分けは src/lib/arrange.js（条件の追加もそちら）
    =========================================================== */
 import { $, esc, svg, download, copyText, showMsgs, picker, sampleNames, SAMPLE_NOTE, canvasToBlob, roundRect, fitText, FONT, INK, HUES, stamp, reveal, submitOnCtrlEnter } from "./common.js";
-import { peopleForm, readRules, fieldError, announce } from "./people.js";
+import { peopleForm, readRules, fieldError, announceIn } from "./people.js";
 import { arrange } from "../../lib/arrange.js";
 
 const ROUND_MAX = 12; // 丸テーブルで見やすく並べられる人数
@@ -42,7 +42,7 @@ function decide({ scroll = true, quiet = false, again = false } = {}) {
   fieldError(names, msgs);
   result = { people, tables: groups, shape: shape.get(), sample: sample.on };
   draw();
-  if (!quiet) announce(live, `${again ? "席を決め直しました" : "座席表ができました"}。${groups.length}卓・${people.length}人です。`);
+  if (!quiet) announceIn(live, `${again ? "席を決め直しました" : "座席表ができました"}。${groups.length}卓・${people.length}人です。`);
   if (scroll && window.innerWidth <= 860) reveal(out);
   return true;
 }

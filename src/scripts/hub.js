@@ -6,10 +6,8 @@ import { goTo } from "./site.js";
 import "./faq.js";
 import { toolSvg } from "../lib/icons.js";
 import H from "../data/hub.js";
+import { $, $$, esc } from "./util.js";
 
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const bySlug = (s) => H.TOOLS.find((t) => t.slug === s && t.status === "live"); // お気に入り・最近使ったに出すのは公開中だけ
 
 /* ---------- 端末内の保存（お気に入り・最近使った） ---------- */

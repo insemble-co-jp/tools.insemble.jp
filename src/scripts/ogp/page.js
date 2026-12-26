@@ -8,10 +8,8 @@ import "../faq.js";
 import { checkUrl } from "../../lib/ogp.js";
 import { renderResults, bareUrl } from "./results.js";
 import { onCopy, announce } from "../copy.js";
+import { $, $$, esc } from "../util.js";
 
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------- 最近チェックしたURL（このブラウザの中だけに残す） ----------
    ? と # から後ろ（下書き用のトークンなど）は残さない（bareUrl）。前の版で残ったものも、読み込むときに外す */

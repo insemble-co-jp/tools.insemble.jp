@@ -4,7 +4,7 @@
    振り分けは src/lib/arrange.js（条件の追加もそちら）
    =========================================================== */
 import { $, esc, svg, download, copyText, showMsgs, picker, sampleNames, SAMPLE_NOTE, canvasToBlob, fitText, FONT, INK, HUES, stamp, reveal, submitOnCtrlEnter } from "./common.js";
-import { peopleForm, readRules, hasTags, fieldError, announce } from "./people.js";
+import { peopleForm, readRules, hasTags, fieldError, announceIn } from "./people.js";
 import { arrange, randInt } from "../../lib/arrange.js";
 
 const form = $("#grp-form");
@@ -71,7 +71,7 @@ function decide({ scroll = true, quiet = false, again = false } = {}) {
   const randomLead = ordered.map((g) => (g.length && !g.some((i) => people[i].lead) ? g[randInt(g.length)] : -1));
   result = { people, groups: ordered, randomLead, sample: sample.on };
   draw();
-  if (!quiet) announce(live, `${again ? "グループを分け直しました" : "グループに分けました"}。${ordered.length}グループ・${people.length}人です。`);
+  if (!quiet) announceIn(live, `${again ? "グループを分け直しました" : "グループに分けました"}。${ordered.length}グループ・${people.length}人です。`);
   if (scroll && window.innerWidth <= 860) reveal(out);
   return true;
 }

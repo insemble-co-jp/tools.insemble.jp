@@ -32,6 +32,8 @@ async function mock(url) {
 }
 
 /* ---------- 採点 ---------- */
+/* 「直すコード」の content="…" に入れる値の書き方。利用者がコピーして貼るコードの文字そのものなので、
+   画面に差し込むための scripts/util.js の esc とは別（> や ' は変えない）。画面に出すときは results.js が util.js の esc を通す */
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const len = (s) => [...String(s || "")].length;
 

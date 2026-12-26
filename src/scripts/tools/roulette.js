@@ -3,7 +3,7 @@
    名前 → 回す → 止まった人を大きく表示 → 外して次へ／結果の一覧
    当たる人は回す前に乱数で決め、その人の枠で止まるように角度を計算する
    =========================================================== */
-import { $, $$, esc, copyText, showMsgs, reduceMotion, sampleNames } from "./common.js";
+import { $, $$, esc, copyText, showMsgs, reduceMotion, sampleNames, liveSay, inertOutside } from "./common.js";
 import { parsePeople, randInt } from "../../lib/arrange.js";
 
 const el = {
@@ -49,12 +49,8 @@ let allDone = false;    // 全員決まった状態か（変わったときだ�
 
 const remaining = () => people.map((p, i) => i).filter((i) => !off.has(i));
 
-/* 読み上げ（#rl-say）。状態が変わったときだけ書く。同じ文が続くと読まれないので、そのときは末尾に空白を足す */
-let lastSay = "";
-function say(text) {
-  lastSay = text && text === lastSay ? text + "\u00a0" : text;
-  el.say.textContent = lastSay;
-}
+/* 読み上げ（#rl-say）。状態が変わったときだけ書く（common.js の liveSay） */
+const say = liveSay(el.say);
 
 /* ---------- 入力 ---------- */
 function readNames() {
@@ -225,16 +221,7 @@ function confetti() {
 
 /* ---------- 大きく表示 ----------
    CSS（.full）で画面いっぱいに出し、全画面にできるブラウザではあわせて全画面にする。
-   表示中は裏のページを inert にして、Tab で見えない所へ移らないようにする（node から body までの各階層の兄弟要素）。
-   読み上げの欄（Base.astro の #sr-status など）は inert にすると読まれなくなるので外す */
-const LIVE = '[role="status"],[role="alert"],[aria-live]';
-let inerted = [];
-function inertOutside(node, on) {
-  if (!on) { inerted.forEach((n) => { n.inert = false; }); inerted = []; return; }
-  for (let n = node; n.parentElement && n !== document.body; n = n.parentElement) {
-    for (const s of n.parentElement.children) if (s !== n && !s.inert && !s.matches(LIVE)) { s.inert = true; inerted.push(s); }
-  }
-}
+   表示中は裏のページを inert にして、Tab で見えない所へ移らないようにする（common.js の inertOutside） */
 function setFull(on) {
   el.stage.classList.toggle("full", on);
   document.body.classList.toggle("rl-lock", on);

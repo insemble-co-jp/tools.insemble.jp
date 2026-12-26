@@ -7,13 +7,32 @@ import "../faq.js";
 import { svg } from "../../lib/icons.js";
 import { announce } from "../copy.js";
 
-export const $ = (s, r = document) => r.querySelector(s);
-export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-/* あとから差し込む HTML に、入力された値を入れるときは必ず通す */
-export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-export { svg };
+import { $, $$, esc, reduceMotion } from "../util.js";
 
-export const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/* $・$$・esc（あとから差し込む HTML に入力された値を入れるときは必ず通す）・reduceMotion は ../util.js にある。
+   ツールのファイルは、ここからまとめて読み込む */
+export { $, $$, esc, reduceMotion, svg };
+
+/* 読み上げの欄（ページに最初から置いてある role="status"）に書く関数を作る。状態が変わったときだけ呼ぶ。
+   同じ文が続くと読まれないので、そのときは末尾に空白を足して変える */
+export function liveSay(box) {
+  let last = "";
+  return (text) => {
+    last = text && text === last ? text + "\u00a0" : text;
+    box.textContent = last;
+  };
+}
+
+/* 「大きく表示」の間、node の外（node から body までの各階層の兄弟要素）を inert にして、Tab で見えない所へ移らないようにする。
+   読み上げの欄（Base.astro の #sr-status など）は inert にすると読まれなくなるので外す。on=false で元に戻す */
+const LIVE = '[role="status"],[role="alert"],[aria-live]';
+let inerted = [];
+export function inertOutside(node, on) {
+  if (!on) { inerted.forEach((n) => { n.inert = false; }); inerted = []; return; }
+  for (let n = node; n.parentElement && n !== document.body; n = n.parentElement) {
+    for (const s of n.parentElement.children) if (s !== n && !s.inert && !s.matches(LIVE)) { s.inert = true; inerted.push(s); }
+  }
+}
 
 /* 今日の日付（ファイル名用）20261001 */
 export const stamp = () => {
