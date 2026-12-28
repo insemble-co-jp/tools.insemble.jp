@@ -1,0 +1,157 @@
+/* hub.css（トップ・about・規約・404）と ogp.css（OGPチェッカー・端末内ツール）で、まったく同じルール。
+   2つのファイルの先頭で @import して読み込む（Vite がそれぞれのCSSの中に展開する。2つが同じページで読まれることはない）。
+   hub.css・ogp.css と同じく @layer に入れていない（Tailwind のユーティリティより強い）。
+   並び順にも意味がある：あとのルールが同じ強さの前のルールを上書きする（.wrap → .sec → .sec-tight、.btn → .hdr-cta など）。
+   ここに足すのは、両方のファイルで中身が同じになるものだけ。片方だけ変えたいときは、ここから出して各ファイルに戻す。
+   ページ内リンクの止まる位置（scroll-padding-top）と、なめらかなスクロールは global.css にある */
+*{box-sizing:border-box;margin:0;padding:0}
+/* 本文は 16px・行間 1.8。見出し・ボタンなどは、それぞれのクラスで行間を決めている */
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.8;font-size:16px;position:relative}
+.wrap{max-width:var(--col);margin:0 auto;padding:0 24px}
+.sec{padding:var(--g-xl) 24px}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+
+/* ---------- ボタン（.btn-primary・.chip は hub.css / ogp.css で見た目が違う） ---------- */
+/* 折り返すボタン（white-space:normal にしたもの）は、文節で折り返す */
+.btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-weight:700;font-size:14px;line-height:1.6;border-radius:var(--r-sm);padding:10px 16px;transition:.16s;white-space:nowrap;word-break:auto-phrase;border:1px solid transparent;text-decoration:none}
+.btn-ghost{background:var(--surface);color:var(--ink-2);border-color:var(--line-2)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary-ink);background:var(--primary-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- ヘッダー ----------
+   PC：ロゴ｜メニュー｜相談 を1行にして、上に固定（スクロールすると背景が付く。site.js）
+   スマホ（760px以下）は固定しない。1行目にロゴと相談、2行目にメニューを折り返して並べる（JSなし。320px でもはみ出さない）
+   高さは決め打ちにしない（文字を大きくしても、下の内容に重ならない） */
+.hdr{position:sticky;top:0;z-index:50;border-bottom:1px solid transparent;transition:background .25s ease, backdrop-filter .25s ease, border-color .25s ease}
+.hdr.on{background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom-color:var(--line-2)}
+.hdr-in{display:flex;align-items:center;gap:20px;min-height:64px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--ink);white-space:nowrap}
+.nav{display:flex;gap:4px;margin-left:auto;min-width:0}
+.nav a{white-space:nowrap;text-decoration:none;font-size:13.5px;font-weight:500;line-height:1.6;color:var(--ink-2);padding:8px 12px;border-radius:9px;transition:.15s}
+.nav a:hover{color:var(--primary-ink);background:var(--primary-soft)}
+.hdr-cta{padding:8px 14px}
+@media(max-width:760px){
+  .hdr{position:relative}
+  .hdr-in{flex-wrap:wrap;gap:2px 12px;padding-top:var(--g-xs);padding-bottom:6px}
+  .hdr-cta{margin-left:auto}
+  /* メニューは2行目へ（order）。左の余白（リンクの内側の 12px）を戻して、ロゴの左端にそろえる */
+  .nav{order:1;flex:1 0 100%;flex-wrap:wrap;gap:0 2px;margin-left:-12px}
+}
+/* とても狭い幅では、相談ボタンを「ご相談」に縮めて、ロゴと同じ行に収める */
+@media(max-width:374px){
+  .hdr-cta-x{display:none}
+}
+
+/* ---------- ヒーローの装飾ドット（動きは下のアニメーション） ---------- */
+.hero-deco{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hero-deco i{position:absolute;border-radius:99px;display:block}
+
+/* ---------- セクション見出し ---------- */
+/* 見出しの上の小さな札。影は付けない（影を持つのは主役のパネルだけ） */
+.kicker{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-weight:700;font-size:13px;line-height:1.6;color:var(--primary-ink);background:linear-gradient(180deg,#fff,var(--primary-soft));padding:5px 13px 5px 11px;border-radius:99px;margin-bottom:var(--g-sm);border:1px solid var(--primary-soft-2)}
+.kicker::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft-2)}
+.sec-title{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3.6vw,32px);line-height:1.4;letter-spacing:-.01em}
+.sec-sub{color:var(--muted);font-size:16px;line-height:1.8;margin-top:var(--g-xs);max-width:var(--col-read);text-wrap:pretty}
+.sec-tight{padding-top:var(--g-lg);padding-bottom:var(--g-lg)}
+
+/* 更新情報の種類の札（.k-up は hub.css / ogp.css で違う） */
+.k-new{color:#fff;background:oklch(0.52 0.10 162)}
+.k-fix{color:var(--ink-2);background:var(--paper);border:1px solid var(--line-2)}
+
+/* ---------- FAQ（罫線区切りのアコーディオン・箱なし。開いたときの形は hub.css / ogp.css） ---------- */
+.q{border-bottom:1px solid var(--line)}
+.q-head{width:100%;display:flex;align-items:center;gap:14px;padding:18px 4px;text-align:left;min-height:44px}
+.q-mark{font-family:var(--font-display);font-weight:800;font-size:16px;color:var(--primary);flex-shrink:0;width:16px}
+.q-text{flex:1;font-family:var(--font-display);font-weight:700;font-size:15.5px;color:var(--ink);line-height:1.5}
+.q.open .q-text{color:var(--primary-ink)}
+.q-a-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+/* 閉じた答えは、見えないだけでなく読み上げと Tab の対象からも外す（visibility）。閉じる動きのあいだだけは見せておく */
+.q-a-wrap>div{overflow:hidden;visibility:hidden;transition:visibility .28s}
+.q-chev{color:var(--muted);transition:transform .25s}
+.q.open .q-chev{transform:rotate(180deg)}
+.q-a{padding:0 4px 20px 34px;font-size:16px;color:var(--ink-2);line-height:1.85;text-wrap:pretty}
+/* 答え・手順の下の「ツールを操作するリンク」（ToolPage の cta・Faq.astro の link）。
+   あとに書いた .more-link の margin-top に負けないよう、.q を付けて強くする */
+.q .q-cta{margin:-10px 0 20px 34px}
+
+/* ---------- 運営会社への導線（.corp-logo・.corp-kana は hub.css / ogp.css で違う） ---------- */
+.corp{background:var(--paper);border-top:1px solid var(--line-2);margin-top:var(--g-lg)}
+.corp-in{display:flex;align-items:center;justify-content:space-between;gap:var(--g-lg);padding-top:var(--g-xl);padding-bottom:var(--g-xl);flex-wrap:wrap}
+.corp-main{max-width:560px}
+.corp-k{font-size:12.5px;font-weight:700;color:var(--primary-ink);letter-spacing:.06em;margin-bottom:var(--g-xs)}
+.corp-t{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,3.2vw,30px);line-height:1.4;letter-spacing:-.01em}
+.corp-d{font-size:16px;color:var(--ink-2);line-height:1.85;margin-top:var(--g-sm);text-wrap:pretty}
+.corp-name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:var(--g-sm)}
+.corp-sep{width:1px;height:12px;background:var(--line-2);align-self:center;margin:0 4px}
+.corp-loc{font-size:13px;font-weight:700;color:var(--primary-ink)}
+.corp-a{display:flex;gap:10px;flex-wrap:wrap}
+.corp-a .btn{padding:13px 22px;font-size:15px}
+
+/* ---------- 使い方・このサイトについて（3分割・罫線。枠の形は hub.css / ogp.css） ---------- */
+.step-n{font-family:var(--font-display);font-weight:800;font-size:13px;line-height:1.6;color:var(--primary);letter-spacing:.1em;margin-bottom:9px}
+.step-t{font-family:var(--font-display);font-weight:800;font-size:17px;line-height:1.5;margin-bottom:5px}
+.step-d{font-size:16px;color:var(--muted);line-height:1.8}
+
+/* ---------- フッター（.ftr 本体は hub.css / ogp.css。上の余白が違う） ---------- */
+.ftr-note{font-size:12px;color:oklch(0.74 0.012 215);margin-top:10px}
+.ftr::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),oklch(0.66 0.10 162),var(--primary))}
+/* 列の数（--ftr-n）は Footer.astro が渡す。列が少ないページで右側が空かないように */
+.ftr-in{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(var(--ftr-n,3),minmax(0,1fr));gap:28px;padding-bottom:40px}
+.ftr-brand .logo{color:#fff;margin-bottom:14px}
+.ftr-tag{font-size:13px;color:oklch(0.74 0.012 215);line-height:1.7}
+/* 列の見出しは h2（Footer.astro）。見た目はここで決める */
+.ftr-col .ftr-h{font-family:var(--font-display);font-weight:700;font-size:14px;line-height:1.5;color:#fff;margin-bottom:14px}
+.ftr-col a{display:block;text-decoration:none;font-size:13px;color:oklch(0.80 0.012 215);padding:5px 0;transition:.15s}
+/* 濃い地の上なので、明るいティールにする（--primary だと 2.2:1 で読めない） */
+.ftr-col a:hover{color:var(--primary-soft-2)}
+.ftr-bottom{display:flex;justify-content:space-between;align-items:center;border-top:1px solid oklch(0.37 0.018 222);padding-top:20px;padding-bottom:24px;font-size:12.5px;color:oklch(0.70 0.012 215)}
+.ftr-corp{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#fff;padding:6px 12px 6px 10px;border:1px solid oklch(0.40 0.018 222);border-radius:99px;transition:.18s}
+.ftr-corp:hover{color:#fff;border-color:oklch(0.62 0.07 200);background:oklch(0.33 0.022 222)}
+.ftr-corp-k{font-size:12px;font-weight:700;color:oklch(0.74 0.012 215);letter-spacing:.08em}
+.ftr-corp-name{display:inline-flex;align-items:baseline;gap:7px;font-family:var(--font-display);font-weight:800;font-size:15px;letter-spacing:.01em}
+.ftr-corp-kana{font-family:var(--font-body);font-weight:500;font-size:12px;color:oklch(0.78 0.012 215)}
+.ftr-corp svg{color:oklch(0.74 0.012 215);transition:.18s}
+.ftr-corp:hover svg{transform:translateX(3px);color:#fff}
+@media(max-width:480px){
+  .ftr-bottom{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+}
+@media(max-width:760px){
+  .ftr-in{grid-template-columns:1fr 1fr}
+  .ftr-brand{grid-column:1/-1}
+}
+@media(max-width:480px){
+  .ftr-in{grid-template-columns:1fr}
+}
+
+/* ---------- アニメーション（視差の @keyframes parFar・parNear は hub.css / ogp.css で動く量が違う） ---------- */
+@keyframes stripeSlide{to{background-position:14px 0}}
+@keyframes stripeSheen{to{background-position:16px 0,0 0}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}22%{transform:rotate(-11deg)}55%{transform:rotate(9deg)}80%{transform:rotate(-4deg)}}
+@keyframes sparklePulse{0%,100%{transform:scale(1) rotate(0);opacity:.85}50%{transform:scale(1.28) rotate(18deg);opacity:1}}
+@keyframes floatA{0%,100%{transform:translate(0,0)}50%{transform:translate(7px,-13px)}}
+@keyframes floatB{0%,100%{transform:translate(0,0)}50%{transform:translate(-9px,-8px)}}
+@keyframes floatC{0%,100%{transform:translate(0,0)}33%{transform:translate(8px,9px)}66%{transform:translate(-7px,-6px)}}
+.hero-deco i{animation:floatA 6s ease-in-out infinite}
+/* スクロール登場（純CSS・スクロール駆動。未対応ブラウザでは常に表示） */
+@keyframes revealUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.reveal{opacity:1}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .reveal{animation:revealUp linear both;animation-timeline:view();animation-range:entry 2% cover 26%}
+    .hero-deco.far{animation:parFar linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+    .hero-deco.near{animation:parNear linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important}
+}
+
+/* ロゴの「tools」 */
+.logo-tx{display:inline-flex;align-items:baseline;gap:5px}
+.logo-sub{font-weight:700;color:var(--primary-ink)}
+.ftr .logo-sub{color:var(--primary-soft-2)}
+
+/* 「〜を見る」リンクの矢印（.more-link 本体は hub.css / ogp.css で大きさが違う） */
+.more-link svg{transition:.18s}
+.more-link:hover svg{transform:translateX(4px)}

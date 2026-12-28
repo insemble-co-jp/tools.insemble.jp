@@ -124,6 +124,7 @@ src/
     pdf-extract.js     pdf.js でPDFを読む（PDFを選んだときに初めて読み込む）
   styles/
     global.css         Tailwind 読み込み＋デザイントークン（@theme と、色・余白の :root はここだけ）＋ scroll-padding・なめらかスクロール（動きを減らす設定では止める）・.sr-only・.nt-ic
+    site.css           hub.css と ogp.css でまったく同じルール（リセット・本文・ヘッダー・フッター・ボタン・FAQ・運営会社・共通の動き）。両方の先頭で @import する
     hub.css / ogp.css  各ページのCSS（デザインから移植）。ogp.css はツールページ共通の部品（ヘッダー・ボタン・読みもの）も持つ
     tools.css          端末内ツールの共通部品（パネル・入力欄・数字欄・お知らせ・ファイル置き場）
 ```
@@ -136,8 +137,11 @@ React などのUIライブラリは使っていません。画面は `.astro` �
 ### CSS の方針
 - `global.css` … Tailwind と**デザイントークン**。`bg-paper` `text-primary-ink` `font-display` `rounded-lg` `p-g-md` などが使えます。
 - `hub.css` / `ogp.css` … デザインのCSSをそのまま移植したもの。**@layer に入れていないので、Tailwind のユーティリティより強い**です。同じ要素にユーティリティを当てても効かないときは、ページCSS側のルールを消すか書き換えてください。
+- `site.css` … hub.css と ogp.css で**中身がまったく同じルール**だけを集めたもの。2つのファイルの先頭で `@import "./site.css";` し、Vite がそれぞれの中に展開します（2つが同じページで読まれることはありません）。
+  - 先頭に入るので、hub.css / ogp.css の同じ強さのルールに上書きされます。ここに足すときは、各ファイルの前のほうに同じ要素・同じプロパティを決めるルールがないか確かめてください。
+  - 片方のページだけ見た目を変えたいときは、そのルールを site.css から出して hub.css と ogp.css の両方に戻してから直します（`.chip` `.faq` `.more-link` などは、もともと違うので各ファイルにあります）。
 - 新しく作るもの（ツールページなど）は Tailwind のユーティリティで書き、整理のタイミングで少しずつページCSSを置き換えていく想定です。
-- ただし ogp.css / hub.css の `*{margin:0;padding:0}` が @layer の外にあるため、**いまは Tailwind の余白ユーティリティ（`p-4` `mt-2` など）が効きません**。端末内ツールは `tools.css` と各ページの `<style is:global>` に、トークン（`var(--g-sm)` など）を使った素の CSS で書いています（JS で差し込む HTML にも効くよう is:global）。ページCSSを @layer に入れる整理をしたら、ユーティリティへ移せます。
+- ただし ogp.css / hub.css が読む site.css の `*{margin:0;padding:0}` が @layer の外にあるため、**いまは Tailwind の余白ユーティリティ（`p-4` `mt-2` など）が効きません**。端末内ツールは `tools.css` と各ページの `<style is:global>` に、トークン（`var(--g-sm)` など）を使った素の CSS で書いています（JS で差し込む HTML にも効くよう is:global）。ページCSSを @layer に入れる整理をしたら、ユーティリティへ移せます。
 
 ---
 

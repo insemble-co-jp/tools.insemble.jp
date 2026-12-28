@@ -182,8 +182,6 @@ const SCENES = {
   .grp-lead-note{font-size:14px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:10px;padding:8px 12px;margin-top:-8px}
   .grp-lead-note[hidden]{display:none}
   .gp-lead{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--warn-ink);background:var(--warn-bg);border-radius:99px;padding:1px 8px;white-space:nowrap}
-  /* 名前の欄のエラー（group.js の fieldError が aria-invalid を付ける） */
-  .ta[aria-invalid="true"],.ta[aria-invalid="true"]:focus{border-color:var(--err)}
   /* 参加者の補足（★・「,」の説明）が長いので、入りきらなければラベルの下の行へ回す。人数（12人）は途中で折り返さない */
   #grp-form .fld-l{flex-wrap:wrap}
   #grp-names-count{white-space:nowrap}
